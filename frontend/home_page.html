@@ -2,6 +2,9 @@
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <title>UTS CS Career Navigator — Resume Feedback</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Check how your resume matches a target role and get evidence-based ATS guidance and practical improvement tips.">
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -9,6 +12,32 @@
 <link rel="stylesheet" href="tailwind.css">
 <link rel="stylesheet" href="account_workspace.css">
 <script src="app_common.js"></script>
+<script>
+  // The home page always opens at the top. Phone browsers otherwise put a reloaded
+  // or reopened page back where it was (for example on the tour cards), and a
+  // reload keeps the last header link (#resume-draft-preview) in the address.
+  // A link from another page to a section (home_page.html#how-it-works) still
+  // opens that section.
+  (function startHomeAtTop() {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const navigation = window.performance && performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+    const returning = navigation && (navigation.type === "reload" || navigation.type === "back_forward");
+    if (!returning || !location.hash) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    let userMoved = false;
+    ["wheel", "touchstart", "keydown"].forEach((type) => window.addEventListener(type, () => { userMoved = true; }, { once: true, passive: true }));
+    function toTop() {
+      if (userMoved) return;
+      const root = document.documentElement;
+      const smooth = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, 0);
+      root.style.scrollBehavior = smooth;
+    }
+    document.addEventListener("DOMContentLoaded", toTop, { once: true });
+    window.addEventListener("load", toTop, { once: true });
+  })();
+</script>
 <style>
         *, *::before, *::after { box-sizing: border-box; }
         [hidden] { display: none !important; }
@@ -310,6 +339,24 @@
         .career-proof-list { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 22px 0 0; margin: 32px 0 0; border-top: 1px solid var(--career-line); list-style: none; }
         .career-proof-list li { display: inline-flex; align-items: center; gap: 5px; color: #496073; font-size: 12px; font-weight: 700; }
         .career-proof-check { color: var(--career-teal); font-size: 15px; line-height: 1; font-weight: 900; }
+        .career-proof-short { display: none; }
+        .career-phone-note { display: none; }
+        /* The three checks are circled ticks that light up in turn, joined by a
+           dashed line with a light running along it: a row on tablets and
+           computers, a column on phones (see the phone styles). They keep the
+           quick tour's beat: 4 s per tick (12 s for all three), and the light
+           crosses the line in those 4 s, like the tour's dot timer. The tour
+           script lines both up while it plays. */
+        .career-proof-check::after { content: "✓"; position: absolute; inset: -1px; display: grid; place-items: center; border-radius: inherit; background: var(--career-teal-deep); color: #fff; opacity: 0; animation: careerRailTick 12s linear infinite; }
+        .career-proof-list li:nth-child(2) .career-proof-check::after { animation-delay: 4s; }
+        .career-proof-list li:nth-child(3) .career-proof-check::after { animation-delay: 8s; }
+        @media (min-width: 701px) {
+            .career-proof-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 560px; gap: 0; padding: 30px 0 8px; }
+            .career-proof-list li { position: relative; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.3; text-align: center; }
+            .career-proof-check { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #cfe3f5; border-radius: 99px; background: #fff; font-size: 16px; box-shadow: 0 4px 10px rgba(22,48,77,.08); }
+            .career-proof-list li:not(:last-child)::after { content: ""; position: absolute; top: 12px; left: calc(50% + 26px); width: calc(100% - 52px); height: 12px; background-image: radial-gradient(closest-side, rgba(8,127,236,.95), rgba(8,127,236,.3) 60%, rgba(8,127,236,0)), repeating-linear-gradient(to right, #c3daef 0 5px, rgba(195,218,239,0) 5px 10px); background-size: 36px 12px, 10px 2px; background-repeat: no-repeat, repeat-x; background-position: -30% 50%, 0 50%; animation: careerRailRunX 12s linear infinite; }
+            .career-proof-list li:nth-child(2)::after { animation-delay: 4s; }
+        }
         .career-visual { position: relative; padding: 34px 28px 28px; border: 1px solid #dfeaf6; border-radius: 32px; background: #f3f9ff; }
         .career-visual-caption { display: inline-flex; align-items: center; gap: 8px; color: #4c6671; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
         .career-caption-dot { width: 7px; height: 7px; border-radius: 100%; background: #5e9d88; }
@@ -401,7 +448,7 @@
         .career-tour-dots button span { position: relative; display: block; width: 8px; height: 8px; overflow: hidden; border-radius: 99px; background: #c4d8ea; transition: width .3s ease, background-color .3s ease; }
         .career-tour-dots button[aria-current="step"] span { width: 24px; background: var(--career-teal); }
         .career-tour.is-playing .career-tour-dots button[aria-current="step"] span { background: #cfe3f7; }
-        .career-tour.is-playing .career-tour-dots button[aria-current="step"] span::after { content: ""; position: absolute; inset: 0; background: var(--career-teal); transform-origin: left; animation: careerTourTimer var(--career-tour-interval, 6000ms) linear both; }
+        .career-tour.is-playing .career-tour-dots button[aria-current="step"] span::after { content: ""; position: absolute; inset: 0; background: var(--career-teal); transform-origin: left; animation: careerTourTimer var(--career-tour-interval, 4000ms) linear both; }
         .career-tour-play:focus-visible, .career-tour-nav:focus-visible, .career-tour-dots button:focus-visible { outline: 3px solid rgba(0,102,204,.35); outline-offset: 2px; }
         /* Each step plays its own short animation when it comes to the front. */
         .career-tour-card.is-active .career-tour-file { animation: careerTourDrop .7s cubic-bezier(.2,.8,.2,1) both; }
@@ -430,6 +477,10 @@
         @keyframes careerTourTick { from { transform: scale(0); } }
         @keyframes careerTourBlink { 50% { opacity: 0; } }
         @keyframes careerTourTimer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        /* Phone check column: a tick lights up, then the light runs down the line. */
+        @keyframes careerRailTick { 0% { opacity: 0; transform: scale(.6); box-shadow: 0 0 0 0 rgba(0,102,204,.3); } 2.5% { opacity: 1; transform: scale(1.14); } 6% { transform: scale(1); box-shadow: 0 0 0 7px rgba(0,102,204,0); } 30% { opacity: 1; transform: scale(1); } 34%, 100% { opacity: 0; transform: scale(1); box-shadow: 0 0 0 0 rgba(0,102,204,0); } }
+        @keyframes careerRailRun { 0% { background-position: 50% -30%, 50% 0; } 33.333%, 100% { background-position: 50% 130%, 50% 0; } }
+        @keyframes careerRailRunX { 0% { background-position: -30% 50%, 0 50%; } 33.333%, 100% { background-position: 130% 50%, 0 50%; } }
         .career-section { padding-block: clamp(96px, 10vw, 156px); scroll-margin-top: 90px; }
         .career-section h2 { margin: 0; font-size: clamp(2.45rem, 4.2vw, 4.1rem); line-height: 1.12; }
         .career-section h2 em { color: var(--career-teal); font-style: normal; }
@@ -754,6 +805,18 @@
         body.motion-ready [data-reveal="right"] { transform: translate3d(34px,0,0); }
         body.motion-ready [data-reveal].is-visible { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
         @keyframes careerOrbitDrift { to { transform: rotate(360deg); } }
+        /* Two-column screens zig-zag: How it works and Write with evidence put their
+           picture on the left and their text on the right (and slide in from those
+           sides). The reading order in the page stays text first. */
+        @media (min-width: 1001px) {
+            .career-intelligence-copy { order: 2; }
+            .career-orbit-wrap { order: 1; }
+            .career-writing-grid { grid-template-columns: 1.18fr .82fr; }
+            .career-writing-grid > [data-reveal="left"] { order: 2; }
+            .career-writing-examples { order: 1; }
+            body.motion-ready .career-intelligence-copy:not(.is-visible), body.motion-ready .career-writing-grid > [data-reveal="left"]:not(.is-visible) { transform: translate3d(34px,0,0); }
+            body.motion-ready .career-orbit-wrap:not(.is-visible), body.motion-ready .career-writing-examples:not(.is-visible) { transform: translate3d(-34px,0,0); }
+        }
         @media (max-width: 1000px) {
             .career-nav-inner { grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; }
             .career-nav-links { gap: 18px; }
@@ -779,14 +842,57 @@
             .career-nav-links a { min-height: 32px; padding: 5px 9px; font-size: 11px; }
             .career-nav-links a.career-resume-report-link { min-height: 30px; padding: 4px 7px; font-size: 11px; }
             .career-nav-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 8px; }
-            .career-hero-grid { padding-block: 47px 60px; gap: 37px; }
             .career-hero h1 { font-size: clamp(2.65rem, 12vw, 4rem); }
             .career-hero-actions { align-items: stretch; gap: 7px; }
             .career-button { min-height: 46px; font-size: 13px; }
-            /* Three equal tiles instead of a ragged wrapped line. */
-            .career-proof-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 18px; margin-top: 26px; }
-            .career-proof-list li { flex-direction: column; justify-content: flex-start; gap: 7px; padding: 11px 6px 10px; border: 1px solid #dceaf6; border-radius: 13px; background: #f7fbff; font-size: 11px; line-height: 1.3; text-align: center; }
-            .career-proof-check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: #e1f0ff; font-size: 12px; }
+            /* Phone hero (tablets and computers keep theirs): the title and text
+               first, then the three checks as a slim column exactly as tall as the
+               quick tour beside it, then the two buttons across the full width.
+               The text column's wrapper steps aside (display: contents) so its
+               parts can take their own places in the hero grid. */
+            .career-hero-grid { grid-template-columns: minmax(66px, min-content) minmax(0, 1fr); grid-template-areas: "eyebrow eyebrow" "title title" "lead lead" "proof tour" "actions actions" "hint hint"; align-items: start; gap: 0 10px; padding-block: 47px 60px; }
+            .career-hero-content { display: contents; }
+            .career-hero-content > .career-eyebrow { grid-area: eyebrow; }
+            .career-hero-content > h1 { grid-area: title; }
+            .career-hero-content > .career-lead { grid-area: lead; }
+            .career-hero-content > .career-hero-actions { grid-area: actions; margin-top: 18px; }
+            /* The sign-in note repeats the tour (formats) and the sign-in window, so
+               phones show it only when it carries an error. */
+            .career-hero-content > .career-upload-hint { grid-area: hint; min-height: 0; margin-top: 10px; }
+            .career-hero-content > .career-upload-hint:not(.text-error) { display: none; }
+            .career-hero-grid > .career-tour { grid-area: tour; width: auto; min-width: 0; margin: 30px 0 0; }
+            /* The three checks run down the column with short labels (the full
+               label stays for screen readers), joined by a line. */
+            .career-hero-content > .career-proof-list { grid-area: proof; flex-direction: column; flex-wrap: nowrap; align-self: stretch; gap: 0; margin: 30px 0 0; padding: 18px 6px; border: 1px solid #dfeaf6; border-radius: 22px; background: #f3f9ff; }
+            .career-proof-list li { position: relative; flex: 1 1 auto; flex-direction: column; gap: 7px; padding: 0 2px; font-size: 10.5px; line-height: 1.25; text-align: center; overflow-wrap: break-word; }
+            .career-proof-list li:last-child { flex: none; }
+            .career-proof-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+            .career-proof-short { display: block; }
+            .career-proof-check { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #cfe3f5; border-radius: 99px; background: #fff; font-size: 13px; box-shadow: 0 4px 10px rgba(22,48,77,.08); }
+            /* Live rail: each tick lights up in turn and a light runs down the
+               dashed line to the next one (4 s per tick like the tour; still for reduced motion). */
+            .career-proof-list li:not(:last-child)::after { content: ""; flex: 1 1 auto; width: 12px; min-height: 16px; margin: 3px 0 10px; background-image: radial-gradient(closest-side, rgba(8,127,236,.95), rgba(8,127,236,.3) 60%, rgba(8,127,236,0)), repeating-linear-gradient(to bottom, #c3daef 0 5px, rgba(195,218,239,0) 5px 10px); background-size: 12px 36px, 2px 10px; background-repeat: no-repeat, repeat-y; background-position: 50% -30%, 50% 0; animation: careerRailRun 12s linear infinite; }
+            .career-proof-list li:nth-child(2)::after { animation-delay: 4s; }
+            /* The buttons sit right under the tour, so the tour's own button and its
+               sample-data line (step 3 already says "fictional data") are not repeated. */
+            .career-tour-cta, .career-visual-disclaimer { display: none; }
+            /* Less text and no repeated sample-report links on phones: the hero keeps
+               one link; an open feedback row shows its title and screen; the sample
+               preview keeps its title; the draft section keeps its intro. */
+            .career-flow-intro > p:not(.career-eyebrow):not(.career-phone-note),
+            .career-flow-row .career-flow-copy > p, .career-flow-row .career-feature-link,
+            .career-flow-section.is-minimized .career-flow-row.is-open .career-flow-copy > p,
+            .career-flow-section.is-minimized .career-flow-row.is-open .career-feature-link,
+            .career-sample-copy > p:not(.career-eyebrow):not(.career-phone-note), .career-sample-copy .career-text-link,
+            .career-draft-points p, .career-draft-actions,
+            .career-intelligence-copy > p + p:not(.career-eyebrow), .career-writing-note, .career-draft-advice { display: none; }
+            .career-sample-copy h2 { margin-bottom: 0; }
+            /* One short line instead of the long explanation (Feedback, Sample results). */
+            .career-flow-intro > p.career-phone-note, .career-sample-copy > p.career-phone-note { display: block; max-width: 34ch; margin: 14px 0 0; font-size: 15px; line-height: 1.6; }
+            /* The draft's three points become three ticked tiles in one box. */
+            .career-draft-points { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 24px; padding: 16px 8px 14px; border: 1px solid #dceaf6; border-radius: 16px; background: #fff; }
+            .career-draft-points li { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; text-align: center; }
+            .career-draft-points strong { display: block; font-size: 11.5px; line-height: 1.3; }
             .career-section { padding-block: 78px; }
             .career-intelligence-grid { gap: 44px; }
             .career-flow-row { grid-template-columns: 1fr; gap: 30px; padding: 55px 0; }
@@ -799,7 +905,7 @@
             .career-flow-section.is-minimized.has-open-row .career-flow-tile { padding: 16px 18px; }
             .career-flow-section.is-minimized .career-flow-row.is-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 0 16px 18px; }
             .career-flow-section.is-minimized .career-flow-row.is-open .career-flow-tile { margin: 0 -16px 16px; }
-            .career-flow-section.is-minimized .career-flow-row.is-open .career-feature-visual { grid-column: 1; grid-row: auto; margin-top: 18px; }
+            .career-flow-section.is-minimized .career-flow-row.is-open .career-feature-visual { grid-column: 1; grid-row: auto; margin-top: 0; }
             .career-flow-row.is-reversed .career-flow-copy, .career-flow-row.is-reversed .career-feature-visual { grid-column: auto; grid-row: auto; }
             .career-feature-visual { width: min(100%, 650px); }
             .career-report-preview-quick, .career-report-preview-overview { grid-template-columns: 1fr; }
@@ -868,6 +974,37 @@
             .career-orbit-point-1 { top: 4%; left: 42%; }
             .career-orbit-point-2 { top: 49%; right: 0; }
             .career-orbit-point-3 { bottom: 5%; left: 0; }
+            /* The tour shares the row with the check column, so it is tighter:
+               smaller titles, and Back/Next show only their arrows (each keeps its
+               aria-label). */
+            .career-hero-grid > .career-tour { padding: 14px 10px; border-radius: 22px; }
+            .career-tour-top, .career-tour-top-actions { flex-wrap: wrap; gap: 6px 8px; }
+            /* Play/Pause becomes a round icon button; its words stay for screen readers. */
+            .career-tour-play { position: relative; justify-content: center; width: 32px; min-width: 32px; min-height: 32px; padding: 0; }
+            .career-tour-play [data-tour-play-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+            .career-tour-count { letter-spacing: 0; }
+            .career-tour-deck { margin-top: 12px; padding-top: 18px; }
+            .career-tour-card[data-tour-position="1"] { transform: translate(6px, -9px) rotate(2deg) scale(.97); }
+            .career-tour-card[data-tour-position="2"] { transform: translate(-6px, -15px) rotate(-2.5deg) scale(.94); }
+            .career-tour-card .career-visual-report-bar { padding: 9px 12px; }
+            .career-tour-card .career-visual-report-body { padding: 15px 13px 16px; }
+            .career-tour-title { margin: 4px 0 10px; font-size: 20px; }
+            .career-tour-text { font-size: 12px; line-height: 1.55; }
+            .career-tour-upload { margin-top: 14px; padding: 16px 10px 14px; }
+            .career-tour-search { padding: 9px 10px; font-size: 12px; }
+            .career-tour-controls { gap: 4px; margin-top: 14px; }
+            .career-tour-nav { width: 38px; min-width: 38px; padding: 0; font-size: 0; }
+            .career-tour-nav span { font-size: 22px; }
+            .career-tour-dots { gap: 0; }
+            .career-tour-dots button { width: 20px; }
+            .career-tour-dots button[aria-current="step"] span { width: 18px; }
+        }
+        /* Very narrow phones: one column again (checks, tour, buttons). */
+        @media (max-width: 359px) {
+            .career-hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "eyebrow" "title" "lead" "proof" "tour" "actions" "hint"; }
+            .career-hero-content > .career-proof-list { gap: 6px; margin-top: 26px; padding: 0; border: 0; background: none; }
+            .career-proof-list li, .career-proof-list li:last-child { flex: none; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 8px 11px; border: 1px solid #dceaf6; border-radius: 13px; background: #f7fbff; text-align: left; }
+            .career-proof-list li:not(:last-child)::after { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
@@ -878,6 +1015,7 @@
             .career-tour-card, .career-tour-card::after, .career-tour-dots button span, .career-tour-nav, .career-flow-tile, .career-flow-toggle, .career-flow-toggle svg { transition: none; }
             .career-flow-tile:hover, .career-flow-toggle:hover { transform: none; }
             .career-tour-card *, .career-tour-caret, .career-tour-dots button span::after { animation: none !important; }
+            .career-proof-check::after, .career-proof-list li::after { animation: none !important; }
         }
         @media (max-width: 380px) {
             .career-brand { gap: 6px; }
@@ -886,10 +1024,6 @@
             .career-brand-name small { font-size: 9px; }
             .career-brand-name strong { font-size: 12px; }
             .career-nav-inner { column-gap: 7px; }
-        }
-        @media (max-width: 330px) {
-            .career-proof-list { grid-template-columns: 1fr; }
-            .career-proof-list li { flex-direction: row; justify-content: flex-start; padding: 8px 11px; text-align: left; }
         }
     </style>
 <style id="darkThemeGenerated">
@@ -951,6 +1085,11 @@ html[data-theme="dark"] .career-upload-hint.text-error{color:#ff7b80}
 html[data-theme="dark"] .career-proof-list{border-top-color:var(--career-line)}
 html[data-theme="dark"] .career-proof-list li{color:#9eb8cd}
 html[data-theme="dark"] .career-proof-check{color:var(--career-teal-text, var(--career-teal))}
+html[data-theme="dark"] .career-proof-check::after{background-image:none;background-color:var(--career-teal-deep);color:#fff}
+@media (min-width: 701px){
+html[data-theme="dark"] .career-proof-check{border-color:#293f52;background-image:none;background-color:#1f252c;box-shadow:0 4px 10px rgba(22,48,77,.08)}
+html[data-theme="dark"] .career-proof-list li:not(:last-child)::after{background-image:radial-gradient(closest-side, rgba(8,127,236,.95), rgba(8,127,236,.3) 60%, rgba(8,127,236,0)), repeating-linear-gradient(to right, #152e43 0 5px, rgba(195,218,239,0) 5px 10px)}
+}
 html[data-theme="dark"] .career-visual{border-color:#303c48;background-image:none;background-color:#161b21}
 html[data-theme="dark"] .career-visual-caption{color:#9bb7c3}
 html[data-theme="dark"] .career-caption-dot{background-image:none;background-color:#184b3c}
@@ -1184,11 +1323,17 @@ html[data-theme="dark"] :is(#evaluationModal,#authModal,#privacyPolicyModal,#ter
 html[data-theme="dark"] :is(#evaluationModal,#authModal,#privacyPolicyModal,#termsOfServiceModal,#researchCreditsModal,#universityPartnersModal) button[aria-label^="Close"]:hover{background-image:none;background-color:#1d292d}
 html[data-theme="dark"] :is(#evaluationModal,#authModal) input:not([type="file"]):focus-visible{border-color:var(--career-teal);box-shadow:0 0 0 3px rgba(23,107,137,.14)}
 @media (max-width: 700px){
-html[data-theme="dark"] .career-proof-list li{border-color:#2e3d49;background-image:none;background-color:#15191f}
-html[data-theme="dark"] .career-proof-check{background-image:none;background-color:#15222e}
+html[data-theme="dark"] .career-hero-content > .career-proof-list{border-color:#303c48;background-image:none;background-color:#161b21}
+html[data-theme="dark"] .career-proof-check{border-color:#293f52;background-image:none;background-color:#1f252c;box-shadow:0 4px 10px rgba(22,48,77,.08)}
+html[data-theme="dark"] .career-proof-list li:not(:last-child)::after{background-image:radial-gradient(closest-side, rgba(8,127,236,.95), rgba(8,127,236,.3) 60%, rgba(8,127,236,0)), repeating-linear-gradient(to bottom, #152e43 0 5px, rgba(195,218,239,0) 5px 10px)}
+html[data-theme="dark"] .career-draft-points{border-color:#2e3d49;background-image:none;background-color:#1f252c}
 html[data-theme="dark"] .career-report-preview-score{border-left-color:currentcolor}
 html[data-theme="dark"] .career-report-preview-overview{border-top-color:#323d45}
 html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border-color:#323c44;background-image:none;background-color:#14191f}
+}
+@media (max-width: 359px){
+html[data-theme="dark"] .career-hero-content > .career-proof-list{border-color:currentcolor;background-image:none;background-color:transparent}
+html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-proof-list li:last-child{border-color:#2e3d49;background-image:none;background-color:#15191f}
 }
 }
 </style>
@@ -1210,6 +1355,13 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
   html[data-theme="dark"] .career-writing-chips button[data-part="tool"] i { background-color: #3fbf86; }
   html[data-theme="dark"] .career-writing-chips button[data-part="result"] i { background-color: #e9a54b; }
   html[data-theme="dark"] .career-writing-chips button[data-part="task"] i { background-color: #a48bf5; }
+  /* Hero checks: a brighter line and running light on dark (column on phones, row elsewhere). */
+  @media (max-width: 700px) {
+    html[data-theme="dark"] .career-proof-list li:not(:last-child)::after { background-image: radial-gradient(closest-side, rgba(102,178,255,.95), rgba(102,178,255,.3) 60%, rgba(102,178,255,0)), repeating-linear-gradient(to bottom, #2b4a66 0 5px, rgba(43,74,102,0) 5px 10px); }
+  }
+  @media (min-width: 701px) {
+    html[data-theme="dark"] .career-proof-list li:not(:last-child)::after { background-image: radial-gradient(closest-side, rgba(102,178,255,.95), rgba(102,178,255,.3) 60%, rgba(102,178,255,0)), repeating-linear-gradient(to right, #2b4a66 0 5px, rgba(43,74,102,0) 5px 10px); }
+  }
 }
 </style>
 </head>
@@ -1253,10 +1405,11 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
           <a class="career-button career-button-text" id="viewSampleBtn" href="analysis_result.html?sample=1">See a sample report <span class="career-arrow" aria-hidden="true">↗</span></a>
         </div>
         <p class="career-upload-hint" id="uploadHint">Sign in to securely analyze and save your resume. PDF, PNG, JPG, and JPEG are supported.</p>
+        <!-- Phones show the short label; screen readers always get the full one. -->
         <ul class="career-proof-list" aria-label="What the analysis includes">
-          <li><span class="career-proof-check" aria-hidden="true">✓</span> Role-based matching</li>
-          <li><span class="career-proof-check" aria-hidden="true">✓</span> ATS format feedback</li>
-          <li><span class="career-proof-check" aria-hidden="true">✓</span> Practical improvement tips</li>
+          <li><span class="career-proof-check" aria-hidden="true">✓</span> <span class="career-proof-label">Role-based matching</span><span class="career-proof-short" aria-hidden="true">Role match</span></li>
+          <li><span class="career-proof-check" aria-hidden="true">✓</span> <span class="career-proof-label">ATS format feedback</span><span class="career-proof-short" aria-hidden="true">ATS format</span></li>
+          <li><span class="career-proof-check" aria-hidden="true">✓</span> <span class="career-proof-label">Practical improvement tips</span><span class="career-proof-short" aria-hidden="true">Practical tips</span></li>
         </ul>
       </div>
       <section class="career-visual career-tour" id="careerTour" aria-roledescription="carousel" aria-label="Quick tour: how to check your resume">
@@ -1408,6 +1561,7 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
           <p class="career-eyebrow"><span class="career-eyebrow-rule"></span> Inside your report</p>
           <h2 id="flow-heading">Feedback with a <em>clear purpose.</em></h2>
           <p>These panels use the built-in fictional sample's role comparison, score evidence, and next edits. Open the linked report to see the exact screens.</p>
+          <p class="career-phone-note">Three parts of your report. Tap one to see a sample.</p>
         </div>
         <button class="career-flow-toggle" id="flowToggle" type="button" aria-expanded="false" aria-controls="flowList">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -1490,6 +1644,7 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
       <div class="career-sample-copy" data-reveal="left">
         <p class="career-eyebrow"><span class="career-eyebrow-rule"></span> See the kind of feedback you will get</p>
         <h2 id="sample-heading">Preview the report interface.</h2>
+        <p class="career-phone-note">The same sections your own report shows, with fictional data.</p>
         <p>This preview uses the same fictional sample and section names as the results page. Your own report will use your uploaded resume and the role you choose or the one the system suggests.</p>
         <a class="career-text-link" href="analysis_result.html?sample=1">Open the full sample report <span aria-hidden="true">↗</span></a>
         <p class="career-sample-caveat"><span class="career-info-mark" aria-hidden="true">i</span> Scores describe evidence in the resume. They do not predict hiring decisions.</p>
@@ -4209,11 +4364,14 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
     });
   })();
 
-  // Quick tour in the hero: four stacked step cards. Back/Next, the dots, the
-  // arrow keys or a swipe change the step; Play runs the steps like a short
-  // video and stops on the last card. The tour plays once by itself when it
-  // first comes into view, pauses while the pointer or focus is on the cards,
-  // and never moves on its own for people who prefer reduced motion.
+  // Quick tour in the hero: five stacked step cards. Back/Next, the dots, the
+  // arrow keys or a swipe change the step; Play runs the steps in a loop
+  // (after step 5 it starts again at step 1). The tour starts playing by
+  // itself when it first comes into view, waits while it is off screen,
+  // pauses while the pointer or focus is on the cards, stops when the visitor
+  // takes over (Back/Next/dots/swipe/Pause), and never moves on its own for
+  // people who prefer reduced motion. While it plays by itself the step count
+  // is not announced, so screen readers are not interrupted every 4 seconds.
   (function initCareerTour() {
     const tour = document.getElementById("careerTour");
     const deck = document.getElementById("careerTourDeck");
@@ -4227,7 +4385,8 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
     const playLabel = playButton ? playButton.querySelector("[data-tour-play-label]") : null;
     const startButton = tour.querySelector("[data-tour-start]");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const STEP_MS = 6000;
+    // Keep in step with the hero check row's CSS (4 s per tick, 12 s loop).
+    const STEP_MS = 4000;
     const LEAVE_MS = 460;
     let active = 0;
     let playing = false;
@@ -4235,7 +4394,19 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
     let inView = false;
     let autoStarted = false;
     let timer = 0;
+    let railStep = 0;
     tour.style.setProperty("--career-tour-interval", STEP_MS + "ms");
+
+    // While the tour plays, the hero's check row moves on the same beat: each
+    // new step lights the next tick, and the light reaches the tick after it
+    // just as the dot timer fills.
+    function syncCheckRow() {
+      if (typeof document.getAnimations !== "function") return;
+      const offset = (railStep % 3) * STEP_MS;
+      document.getAnimations().forEach((animation) => {
+        if (/^careerRail/.test(animation.animationName || "")) animation.currentTime = offset;
+      });
+    }
 
     function countUp(element) {
       const target = Number(element.dataset.countTo) || 0;
@@ -4275,10 +4446,11 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
       const running = playing && !held && inView && !document.hidden;
       tour.classList.toggle("is-playing", running);
       if (!running) return;
+      syncCheckRow();
+      // The next step; after the last card the tour starts again at step 1.
       timer = window.setTimeout(() => {
+        railStep += 1;
         goTo(active + 1, "next");
-        // Like a video, the tour ends on the last card with its call to action.
-        if (active === cards.length - 1) setPlaying(false);
       }, STEP_MS);
     }
 
@@ -4286,6 +4458,7 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
       playing = Boolean(value) && !motionQuery.matches;
       if (playButton) playButton.setAttribute("aria-pressed", String(playing));
       if (playLabel) playLabel.textContent = playing ? "Pause tour" : "Play tour";
+      if (count) count.setAttribute("aria-live", playing ? "off" : "polite");
       schedule();
     }
 
@@ -4329,7 +4502,7 @@ html[data-theme="dark"] .career-report-preview-overview .career-ui-metric{border
           setPlaying(false);
           return;
         }
-        // Replay from the first step once the tour has reached the end.
+        // Play on the last card starts again from step 1 straight away.
         if (active === cards.length - 1) goTo(0, "next");
         setPlaying(true);
       });
