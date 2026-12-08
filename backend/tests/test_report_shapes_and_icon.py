@@ -70,8 +70,13 @@ class ReportShapeTests(unittest.TestCase):
     def test_progress_is_a_track_and_two_lists(self):
         progress = function_source("renderProgress")
         self.assertIn('<div class="progress-track" role="img"', progress)
-        self.assertIn("--from:' + fromScore + '%;--to:' + toScore + '%", progress)
-        self.assertIn('<span class="progress-track-mark is-before"></span>', progress)
+        # Filled bar: blue up to the score both checks share, then the change
+        # (green gained / red lost). No dots to decode.
+        self.assertIn("--kept:' + keptScore + '%;--change:' + Math.abs(toScore - fromScore) + '%", progress)
+        self.assertIn('<span class="progress-track-kept"></span>', progress)
+        self.assertIn('<span class="progress-track-change" data-trend="\' + trend + \'"></span>', progress)
+        self.assertNotIn("progress-track-mark", REPORT)
+        self.assertIn('.progress-track-change[data-trend="declined"] { background: #d9534f; }', REPORT)
         self.assertIn('<div class="progress-ledger">', progress)
         self.assertNotIn("report-progress-grid", progress)
         # The score row (numbers + track) is what a minimized phone card keeps.
