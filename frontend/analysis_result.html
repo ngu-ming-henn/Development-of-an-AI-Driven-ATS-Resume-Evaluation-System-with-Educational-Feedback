@@ -1702,6 +1702,7 @@ Download PDF
         <a href="home_page.html#sample-results">Sample results</a>
         <a href="home_page.html#resume-draft-preview">Resume draft</a>
         <a href="analysis_result.html?sample=1">Full sample report</a>
+        <a href="home_page.html#resume-templates">Resume templates</a>
       </div>
     </div>
     <div class="career-footer-group">
@@ -1711,7 +1712,6 @@ Download PDF
         <button id="openResearchCreditsBtn" type="button">Research credits</button>
         <button id="openPrivacyPolicyBtn" type="button">Privacy policy</button>
         <button id="openTermsOfServiceBtn" type="button">Terms of service</button>
-        <a href="/resume-template.docx" data-resume-template-link download>Resume template (Word)</a>
       </div>
     </div>
   </div>
@@ -2592,10 +2592,6 @@ Download PDF
     if (openTermsOfServiceBtn) {
         openTermsOfServiceBtn.addEventListener("click", () => openModal(termsOfServiceModal));
     }
-    // The template is built by the API, which can be on another host than this page.
-    document.querySelectorAll("[data-resume-template-link]").forEach((link) => {
-        link.href = API_BASE_URL + "/resume-template.docx";
-    });
     if (termsOfServiceModalBackdrop) {
         termsOfServiceModalBackdrop.addEventListener("click", () => closeModal(termsOfServiceModal));
     }

@@ -46,7 +46,7 @@ CSS_END = "/* dark-theme:generated:end */"
 PAGE_STYLE_ID = "darkThemeGenerated"
 
 # Selectors for resume "paper" previews: their colours are kept as they are.
-PAPER_SELECTORS = (".career-draft-page", ".sample-resume-sheet", ".admin-draft-frame")
+PAPER_SELECTORS = (".career-draft-page", ".sample-resume-sheet", ".admin-draft-frame", ".career-template-frame", ".career-template-paper")
 
 # Accent variables that are dark enough for button backgrounds but too dark for
 # text on a dark page. When they are used as a text colour, the twin reads
