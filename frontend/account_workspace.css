@@ -539,6 +539,70 @@ input[type="password"]::-ms-clear { display: none !important; }
   .site-ticker-track { animation: none; }
 }
 
+/* Phone header menu (home and report pages). Up to 700px wide the header links
+   fold into a menu button beside the account button: its three bars draw in
+   when the page opens, turn into a cross while the menu is open, and the links
+   drop down from under the header with an icon each. A link, a tap outside,
+   the cross or Esc closes it (app_common.js). Wider screens keep the links in
+   the header and never show the button or the icons. */
+.site-menu-button, .site-menu-scrim, .site-menu-icon { display: none; }
+@media (max-width: 700px) {
+  .site-menu-button { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid #d3e4f4; border-radius: 13px; background: #f5faff; color: #17324f; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease, transform .15s ease; }
+  .site-menu-button:active { transform: scale(.93); }
+  .site-menu-button[aria-expanded="true"] { border-color: #9ccaf3; background: #e5f1ff; color: #0064c8; box-shadow: 0 6px 16px rgba(0, 100, 200, .16); }
+  .site-menu-button:focus-visible { outline: 3px solid #83bfff; outline-offset: 2px; }
+  .site-menu-bars { position: relative; display: block; width: 18px; height: 14px; }
+  /* Opening: the outer bars meet in the middle, then turn into a cross.
+     Closing runs the other way: they turn back first, then move apart. */
+  .site-menu-bars > span { position: absolute; left: 0; width: 18px; height: 2px; border-radius: 2px; background: currentColor; animation: siteMenuBarIn .5s cubic-bezier(.2, .8, .2, 1) backwards; transition: translate .18s ease .16s, rotate .18s ease, opacity .12s ease .14s; }
+  .site-menu-bars > span:nth-child(1) { top: 0; animation-delay: .15s; }
+  .site-menu-bars > span:nth-child(2) { top: 6px; animation-delay: .24s; }
+  .site-menu-bars > span:nth-child(3) { top: 12px; animation-delay: .33s; }
+  .site-menu-button[aria-expanded="true"] .site-menu-bars > span { transition: translate .18s ease, rotate .26s cubic-bezier(.34, 1.56, .64, 1) .16s, opacity .1s ease .06s; }
+  .site-menu-button[aria-expanded="true"] .site-menu-bars > span:nth-child(1) { translate: 0 6px; rotate: 45deg; }
+  .site-menu-button[aria-expanded="true"] .site-menu-bars > span:nth-child(2) { opacity: 0; }
+  .site-menu-button[aria-expanded="true"] .site-menu-bars > span:nth-child(3) { translate: 0 -6px; rotate: -45deg; }
+  /* The links' own panel, just under the header line. "nav" keeps these rules
+     ahead of each page's header-link rules. */
+  nav .site-menu { position: absolute; top: calc(100% + 1px); left: 0; right: 0; z-index: 2; display: none; flex-direction: column; align-items: stretch; gap: 2px; max-height: calc(100vh - 100% - 12px); max-height: calc(100dvh - 100% - 12px); margin: 0; padding: 10px 14px 16px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid #d6e5f2; border-radius: 0 0 22px 22px; background: #fff; box-shadow: 0 22px 40px rgba(15, 39, 66, .14); }
+  nav.is-menu-open .site-menu, nav.is-menu-closing .site-menu { display: flex; }
+  nav .site-menu > a { display: flex; align-items: center; gap: 13px; min-height: 52px; padding: 7px 10px; border-radius: 14px; color: #1b324c; font-size: 15px; font-weight: 750; letter-spacing: -.01em; line-height: 1.25; white-space: normal; text-decoration: none; }
+  nav .site-menu > a > svg { display: block; flex: 0 0 auto; width: 36px; height: 36px; padding: 8px; border-radius: 11px; background: #edf5fe; color: #0064c8; }
+  nav .site-menu > a > span { flex: 1 1 auto; min-width: 0; }
+  nav .site-menu > a::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin: 0 6px 0 4px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; rotate: 45deg; opacity: .3; transition: translate .2s ease, opacity .2s ease; }
+  nav .site-menu > a:active::after { translate: 3px 0; opacity: .6; }
+  nav .site-menu > a[aria-current="location"] { background: #eaf4ff; color: #0064c8; box-shadow: none; }
+  nav .site-menu > a[aria-current="location"] > svg { background: #0064c8; color: #fff; }
+  nav .site-menu > a.site-menu-report { gap: 13px; min-height: 52px; margin-top: 6px; padding: 7px 10px; border: 1px solid #cfe5fa; border-radius: 14px; background: #f3f9ff; color: #0064c8; font-size: 15px; font-weight: 800; }
+  nav .site-menu > a:focus-visible { outline: 3px solid #83bfff; outline-offset: -3px; background: #eef6ff; color: #0064c8; }
+  nav .site-menu-scrim { position: absolute; top: calc(100% + 1px); left: 0; right: 0; z-index: 1; height: calc(100vh - 100% - 1px); height: calc(100dvh - 100% - 1px); background: rgba(10, 28, 48, .36); }
+  nav.is-menu-open .site-menu-scrim, nav.is-menu-closing .site-menu-scrim { display: block; }
+  nav.is-menu-open .site-menu { animation: siteMenuUnfold .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+  nav.is-menu-open .site-menu > a { animation: siteMenuItemIn .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(70ms + var(--site-menu-step, 0) * 45ms); }
+  nav.is-menu-open .site-menu > a > svg { animation: siteMenuIconIn .5s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(120ms + var(--site-menu-step, 0) * 45ms); }
+  nav.is-menu-open .site-menu-scrim { animation: siteMenuFadeIn .3s ease backwards; }
+  nav.is-menu-closing .site-menu { animation: siteMenuFold .22s cubic-bezier(.4, 0, 1, 1) forwards; }
+  nav.is-menu-closing .site-menu-scrim { animation: siteMenuFadeOut .22s ease forwards; }
+}
+@media (hover: hover) and (pointer: fine) and (max-width: 700px) {
+  .site-menu-button:hover { border-color: #9ccaf3; background: #eaf4ff; }
+  nav .site-menu > a:hover { background: #f1f7fe; color: #0064c8; }
+}
+@media (max-width: 380px) {
+  .site-menu-button { width: 40px; height: 40px; border-radius: 12px; }
+}
+@keyframes siteMenuBarIn { from { scale: 0 1; } }
+@keyframes siteMenuUnfold { from { clip-path: inset(0 0 100% 0 round 0 0 22px 22px); } to { clip-path: inset(0 0 0 0 round 0 0 22px 22px); } }
+@keyframes siteMenuFold { from { clip-path: inset(0 0 0 0 round 0 0 22px 22px); } to { clip-path: inset(0 0 100% 0 round 0 0 22px 22px); } }
+@keyframes siteMenuItemIn { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes siteMenuIconIn { from { opacity: 0; transform: scale(.55) rotate(-14deg); } }
+@keyframes siteMenuFadeIn { from { opacity: 0; } }
+@keyframes siteMenuFadeOut { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .site-menu-button, .site-menu-bars > span, nav .site-menu > a::after { transition: none !important; }
+  .site-menu-bars > span, nav .site-menu, nav .site-menu > a, nav .site-menu > a > svg, nav .site-menu-scrim { animation: none !important; }
+}
+
 /* dark-theme:generated:start - built by tools/build_dark_theme.py from the light rules; do not edit by hand */
 @media screen{
 html[data-theme="dark"] *,html[data-theme="dark"] :after,html[data-theme="dark"] :before{border-color:#353c44}
@@ -781,6 +845,25 @@ html[data-theme="dark"] .site-ticker-mark{border-color:rgba(179,234,242,.3);back
 html[data-theme="dark"] .site-ticker-uts{background-image:url("data:image/png;base64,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");background-color:transparent}
 html[data-theme="dark"] .site-ticker-dot{background-image:none;background-color:#003941}
 html[data-theme="dark"] .site-footer-logo-divider{background-image:none;background-color:rgba(255,255,255,.2)}
+@media (max-width: 700px){
+html[data-theme="dark"] .site-menu-button{border-color:#2c3e4f;background-image:none;background-color:#151a20;color:#aecef2}
+html[data-theme="dark"] .site-menu-button[aria-expanded="true"]{border-color:#2c465d;background-image:none;background-color:#15202d;color:#5db0ff;box-shadow:0 6px 16px rgba(0, 100, 200, .16)}
+html[data-theme="dark"] .site-menu-button:focus-visible{outline-color:#314860}
+html[data-theme="dark"] .site-menu-bars > span{background-image:none;background-color:currentColor}
+html[data-theme="dark"] nav .site-menu{border-bottom-color:#2e3e4b;background-image:none;background-color:#1f252c;box-shadow:0 22px 40px rgba(15, 39, 66, .14)}
+html[data-theme="dark"] nav .site-menu > a{color:#b1cdee}
+html[data-theme="dark"] nav .site-menu > a > svg{background-image:none;background-color:#141e28;color:#5db0ff}
+html[data-theme="dark"] nav .site-menu > a::after{border-top-color:currentColor;border-right-color:currentColor}
+html[data-theme="dark"] nav .site-menu > a[aria-current="location"]{background-image:none;background-color:#131e2b;color:#5db0ff;box-shadow:none}
+html[data-theme="dark"] nav .site-menu > a[aria-current="location"] > svg{background-image:none;background-color:#0064c8;color:#fff}
+html[data-theme="dark"] nav .site-menu > a.site-menu-report{border-color:#273f54;background-image:none;background-color:#161b21;color:#5db0ff}
+html[data-theme="dark"] nav .site-menu > a:focus-visible{outline-color:#314860;background-image:none;background-color:#141d27;color:#5db0ff}
+html[data-theme="dark"] nav .site-menu-scrim{background-image:none;background-color:rgba(10, 28, 48, .36)}
+}
+@media (hover: hover) and (pointer: fine) and (max-width: 700px){
+html[data-theme="dark"] .site-menu-button:hover{border-color:#2c465d;background-image:none;background-color:#131e2b}
+html[data-theme="dark"] nav .site-menu > a:hover{background-image:none;background-color:#171c22;color:#5db0ff}
+}
 }
 /* dark-theme:generated:end */
 
@@ -794,4 +877,6 @@ html[data-theme="dark"] { color-scheme: dark; }
   html[data-theme="dark"] .account-segmented button { color: #b9c8d8; }
   html[data-theme="dark"] .account-segmented button:hover:not(.is-active) { background: #22303f; color: #e3eaf3; }
   html[data-theme="dark"] .account-segmented button.is-active { background: #0d6fd6; color: #fff; }
+  /* Phone header menu: a deeper dim so the open menu stands out on the dark page. */
+  html[data-theme="dark"] nav .site-menu-scrim { background-color: rgba(2, 6, 12, .58); }
 }

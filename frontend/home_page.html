@@ -904,19 +904,15 @@
         }
         @media (max-width: 700px) {
             .career-container { width: min(100% - 32px, 1200px); }
-            .career-nav-inner { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding-block: 10px; }
+            /* One header row: the brand, the menu button that holds the links
+               (account_workspace.css) and the account button. */
+            .career-nav-inner { min-height: 0; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-block: 10px; }
             .career-brand { min-width: 0; }
             .career-brand-mark { width: 32px; height: 32px; }
             .career-brand-mark svg { width: 21px; height: 21px; }
             .career-brand-name strong { font-size: 14px; }
-            /* One row of links that scrolls sideways instead of wrapping into two rows. */
-            .career-nav-links { display: flex; grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: nowrap; gap: 4px; padding: 4px 2px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-            .career-nav-links::-webkit-scrollbar { display: none; }
-            .career-nav-links.is-scrollable { justify-content: flex-start; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
-            .career-nav-links a { flex: none; }
-            .career-nav-links a { min-height: 32px; padding: 5px 9px; font-size: 11px; }
-            .career-nav-links a.career-resume-report-link { min-height: 30px; padding: 4px 7px; font-size: 11px; }
-            .career-nav-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 8px; }
+            .career-nav-inner > .site-menu-button { grid-column: 2; grid-row: 1; }
+            .career-nav-actions { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 8px; }
             .career-hero h1 { font-size: clamp(2.65rem, 12vw, 4rem); }
             .career-hero-actions { align-items: stretch; gap: 7px; }
             .career-button { min-height: 46px; font-size: 13px; }
@@ -1479,19 +1475,22 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
       <span class="career-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 7v10c0 6 3.4 9 9 9s9-3 9-9V7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 11h8M12 15h8" stroke="#B7ECF2" stroke-width="2" stroke-linecap="round"/></svg></span>
       <span class="career-brand-name"><small>UTS CS</small><strong>Career Navigator</strong></span>
     </a>
-    <div class="career-nav-links">
-      <a href="#how-it-works">How it works</a>
-      <a href="#feedback-overview">Feedback</a>
-      <a href="#sample-results">Sample results</a>
-      <a href="#resume-draft-preview">Resume draft</a>
-      <a href="#resume-templates">Templates</a>
-      <a class="career-resume-report-link hidden" id="headerResumeReportLink" href="analysis_result.html" aria-label="Return to your latest resume report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span>Your report</span></a>
-      <a class="hidden" href="job_data_insights.html" data-admin-link>Admin insights</a>
+    <!-- Phones: the links below fold into this menu button (account_workspace.css, app_common.js). -->
+    <button class="site-menu-button" id="siteMenuButton" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteMenu"><span class="site-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span></button>
+    <div class="career-nav-links site-menu" id="siteMenu">
+      <a href="#how-it-works"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></svg><span>How it works</span></a>
+      <a href="#feedback-overview"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8.5A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="m8.8 11.3 2.1 2.1 4.3-4.3"/></svg><span>Feedback</span></a>
+      <a href="#sample-results"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5a7.5 7.5 0 1 1 15 0"/><path d="m12 15.5 3.5-4.5"/><circle cx="12" cy="15.5" r="1.2"/></svg><span>Sample results</span></a>
+      <a href="#resume-draft-preview"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V12"/><path d="M8.5 16.5h4"/><path d="m17.6 3.9 2.5 2.5-6.7 6.7-3.2.7.7-3.2Z"/></svg><span>Resume draft</span></a>
+      <a href="#resume-templates"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M10 9v11.5"/></svg><span>Templates</span></a>
+      <a class="career-resume-report-link site-menu-report hidden" id="headerResumeReportLink" href="analysis_result.html" aria-label="Return to your latest resume report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span>Your report</span></a>
+      <a class="hidden" href="job_data_insights.html" data-admin-link><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12Z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15Z"/></svg><span>Admin insights</span></a>
     </div>
     <div class="career-nav-actions">
       <button class="career-nav-login account-header-trigger" id="openAuthModalBtn" type="button" aria-label="Open account options" aria-haspopup="dialog" aria-controls="profileModal" title="Account options"><span class="account-header-trigger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/></svg></span></button>
     </div>
   </div>
+  <div class="site-menu-scrim" data-site-menu-scrim></div>
 </nav>
 <main id="main-content">
   <section class="career-report-return" id="latestReportReturn" aria-label="Return to your latest report" hidden>
@@ -5033,23 +5032,11 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
   const linkedSections = sectionNavLinks
     .map((link) => document.getElementById(link.getAttribute("href").slice(1)))
     .filter(Boolean);
+  // On phones the same links sit in the header menu, where the current one is highlighted.
   function setActiveSectionLink(id) {
     sectionNavLinks.forEach((link) => {
-      const isActive = link.getAttribute("href") === "#" + id;
-      if (isActive) {
-        link.setAttribute("aria-current", "location");
-        // On phones the links scroll sideways; keep the active one in view.
-        const row = link.parentElement;
-        if (row && row.scrollWidth > row.clientWidth) {
-          const linkBox = link.getBoundingClientRect();
-          const rowBox = row.getBoundingClientRect();
-          if (linkBox.left < rowBox.left || linkBox.right > rowBox.right) {
-            row.scrollTo({ left: row.scrollLeft + linkBox.left - rowBox.left - 16, behavior: "smooth" });
-          }
-        }
-      } else {
-        link.removeAttribute("aria-current");
-      }
+      if (link.getAttribute("href") === "#" + id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
     });
   }
   function updateSectionNav() {
@@ -5072,19 +5059,6 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
   sectionNavLinks.forEach((link) => {
     link.addEventListener("click", () => setActiveSectionLink(link.getAttribute("href").slice(1)));
   });
-  // Phones: the link row scrolls sideways; fade its edge only when it overflows.
-  const navLinkRow = document.querySelector(".career-nav-links");
-  function markScrollableNav() {
-    if (navLinkRow) navLinkRow.classList.toggle("is-scrollable", navLinkRow.scrollWidth > navLinkRow.clientWidth + 2);
-  }
-  if (navLinkRow) {
-    window.addEventListener("resize", markScrollableNav);
-    if ("ResizeObserver" in window) new ResizeObserver(markScrollableNav).observe(navLinkRow);
-    // `Your report` and `Admin insights` appear after sign-in checks, and the
-    // EN/BM switch changes the link text, so both can change the row width.
-    if ("MutationObserver" in window) new MutationObserver(markScrollableNav).observe(navLinkRow, { attributes: true, subtree: true, attributeFilter: ["class"], characterData: true, childList: true });
-    markScrollableNav();
-  }
   window.addEventListener("scroll", scheduleSectionNavUpdate, { passive: true });
   window.addEventListener("resize", scheduleSectionNavUpdate);
   window.addEventListener("hashchange", scheduleSectionNavUpdate);

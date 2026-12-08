@@ -361,7 +361,11 @@ class TemplatesSectionTests(unittest.TestCase):
         self.assertIn('<section class="career-section career-templates-section" id="resume-templates" aria-labelledby="templates-heading">', HOME)
         self.assertIn('<div class="career-templates-tabs" id="templateFieldTabs" role="tablist" aria-label="Fields"></div>', HOME)
         self.assertIn('<div class="career-templates-grid" id="templateCards" role="tabpanel" aria-labelledby="templates-heading">', HOME)
-        self.assertIn('<a href="#resume-draft-preview">Resume draft</a>\n      <a href="#resume-templates">Templates</a>', HOME)
+        # The header links to it after Resume draft (on phones from the menu, with an icon).
+        self.assertRegex(
+            HOME,
+            r'<a href="#resume-draft-preview">.*?<span>Resume draft</span></a>\n      <a href="#resume-templates"><svg class="site-menu-icon"[^>]*>.*?</svg><span>Templates</span></a>',
+        )
         # The templates load when the section comes near, from the API host.
         self.assertIn('fetch(API_BASE_URL + "/resume-templates", { credentials: "same-origin" })', HOME)
         self.assertIn('rootMargin: "900px 0px"', HOME)

@@ -1178,6 +1178,74 @@
     }
   }
 
+  // Phones (700px and narrower): the header links fold into the menu button on
+  // the home and report pages. The open menu drops down under the header; a
+  // link, a tap outside, the button, Esc or moving focus away closes it, and so
+  // does widening the window past 700px (the links return to the header).
+  function initializeHeaderMenu() {
+    const button = document.getElementById("siteMenuButton");
+    const menu = button ? document.getElementById(button.getAttribute("aria-controls")) : null;
+    const nav = button ? button.closest("nav") : null;
+    if (!button || !menu || !nav) return;
+    const phone = window.matchMedia("(max-width: 700px)");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let closeTimer = 0;
+    const isOpen = () => button.getAttribute("aria-expanded") === "true";
+
+    function openMenu() {
+      window.clearTimeout(closeTimer);
+      nav.classList.remove("is-menu-closing");
+      // Number the links that show (Your report and Admin insights can be
+      // hidden) so the rows arrive one after another without gaps.
+      Array.from(menu.children)
+        .filter((link) => !link.hidden && !link.classList.contains("hidden"))
+        .forEach((link, index) => link.style.setProperty("--site-menu-step", String(index)));
+      nav.classList.add("is-menu-open");
+      button.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMenu({ instant = false, focusButton = false } = {}) {
+      if (!isOpen()) return;
+      button.setAttribute("aria-expanded", "false");
+      nav.classList.remove("is-menu-open");
+      window.clearTimeout(closeTimer);
+      if (instant || reduceMotion.matches || !phone.matches) {
+        nav.classList.remove("is-menu-closing");
+      } else {
+        // Keep the panel on screen while it folds away (0.22s in the CSS).
+        nav.classList.add("is-menu-closing");
+        closeTimer = window.setTimeout(() => nav.classList.remove("is-menu-closing"), 240);
+      }
+      if (focusButton) button.focus();
+    }
+
+    button.addEventListener("click", () => {
+      if (isOpen()) closeMenu();
+      else openMenu();
+    });
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+    // A tap anywhere else (the dimmed page, the logo, the account button) closes it.
+    document.addEventListener("pointerdown", (event) => {
+      if (isOpen() && !menu.contains(event.target) && !button.contains(event.target)) closeMenu();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen()) closeMenu({ focusButton: true });
+    });
+    nav.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (isOpen() && next && !menu.contains(next) && next !== button) closeMenu();
+    });
+    const closeOffPhone = () => {
+      if (!phone.matches) closeMenu({ instant: true });
+    };
+    if (phone.addEventListener) phone.addEventListener("change", closeOffPhone);
+    else if (phone.addListener) phone.addListener(closeOffPhone);
+    // A page restored with the Back button starts with the menu closed.
+    window.addEventListener("pageshow", () => closeMenu({ instant: true }));
+  }
+
   function setTheme(nextTheme) {
     theme = nextTheme === "dark" ? "dark" : "light";
     try { localStorage.setItem(THEME_KEY, theme); } catch (error) { /* Keep this page usable. */ }
@@ -2759,6 +2827,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeHeaderAccountControls();
+    initializeHeaderMenu();
     setLanguage(language);
     if (!document.body || typeof MutationObserver === "undefined") return;
     const pending = new Set();
