@@ -510,17 +510,13 @@ class ResumeTemplateTests(unittest.TestCase):
         self.assertIn("attachment; filename=ats-resume-template.docx", response.headers["Content-Disposition"])
         archive = zipfile.ZipFile(io.BytesIO(response.data))
         document = archive.read("word/document.xml").decode("utf-8")
-        for text in ("[YOUR FULL NAME]", "Education", "Skills", "Projects", "Experience"):
+        # The old link gives the internship template (no work history yet).
+        for text in ("[YOUR FULL NAME]", "Education", "Skills", "Projects", "Activities and leadership"):
             self.assertIn(text, document)
         self.assertNotIn("Resume Worded", document)
 
-    def test_footer_link_sits_under_terms_of_service_on_both_pages(self):
-        link = '<a href="/resume-template.docx" data-resume-template-link download>Resume template (Word)</a>'
-        for page in (HOME, REPORT):
-            with self.subTest(page=page[:40]):
-                self.assertIn('<button id="openTermsOfServiceBtn" type="button">Terms of service</button>\n        ' + link, page)
-                self.assertIn('link.href = API_BASE_URL + "/resume-template.docx";', page)
-        self.assertIn('"Resume template (Word)": "Templat resume (Word)"', COMMON)
+    # The footer link moved under Explore and opens the templates section now:
+    # see test_file_check_and_templates.FooterAndSampleTests.
 
 
 class ReportTextAndBarTests(unittest.TestCase):

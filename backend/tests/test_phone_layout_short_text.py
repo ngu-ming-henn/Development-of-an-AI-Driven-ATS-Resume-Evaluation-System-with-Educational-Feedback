@@ -150,7 +150,9 @@ class PhoneShortTextTests(unittest.TestCase):
         self.assertEqual(HOME.count(">Explore the sample report <"), 3)
         self.assertIn(">Open the full sample report <", HOME)
         self.assertIn(">See where the draft appears <", HOME)
-        self.assertIn("Scores describe evidence in the resume.", HOME)
+        # The caveat beside the sample repeated the score card's own line, which stays.
+        self.assertNotIn("Scores describe evidence in the resume.", HOME)
+        self.assertIn("<p>Evidence match and ATS feedback. Not a hiring probability.</p>", HOME)
 
     def test_phones_get_one_short_line_for_feedback_and_sample_results(self):
         self.assertIn(".career-phone-note { display: none; }", HOME_LIGHT_CSS)

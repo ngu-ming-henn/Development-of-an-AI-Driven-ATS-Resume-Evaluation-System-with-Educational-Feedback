@@ -10,7 +10,8 @@ import secrets
 import shutil
 import base64
 import ssl
-from collections import Counter
+import threading
+from collections import Counter, OrderedDict
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from email.message import EmailMessage
@@ -20,7 +21,7 @@ from io import BytesIO
 import smtplib
 import urllib.error
 import urllib.request
-from time import perf_counter
+from time import monotonic, perf_counter
 from urllib.parse import urlsplit
 from typing import Any, Iterable, NamedTuple
 
@@ -120,7 +121,14 @@ from job_repository import (
     fetch_raw_job_data_rows,
 )
 from models import ParsedResume
-from resume_template import DOCX_MIMETYPE, RESUME_TEMPLATE_FILE_NAME, build_resume_template_docx
+from resume_template import (
+    DOCX_MIMETYPE,
+    RESUME_TEMPLATE_FILE_NAME,
+    build_resume_template_docx,
+    find_resume_template,
+    list_resume_templates,
+    template_file_name,
+)
 from skill_knowledge import SKILL_CONCEPTS, SKILL_KNOWLEDGE_VERSION
 from security import (
     clear_login_session,
@@ -2962,6 +2970,58 @@ def extract_resume_text(file_storage, filename: str) -> tuple[str, dict[str, Any
     if extension in IMAGE_EXTENSIONS:
         return extract_image_text(file_storage)
     raise ValueError("Only PDF, PNG, JPG, or JPEG resumes are supported.")
+
+
+# The upload window checks a file as soon as it is chosen, and the analysis that
+# follows reuses that text instead of reading (or OCR-ing) the same bytes again.
+RESUME_TEXT_CACHE_SECONDS = 15 * 60
+RESUME_TEXT_CACHE_SIZE = 16
+_resume_text_cache: OrderedDict[tuple[str, str], tuple[float, str, dict[str, Any]]] = OrderedDict()
+_resume_text_cache_lock = threading.Lock()
+
+
+def resume_text_cache_enabled() -> bool:
+    # Tests patch the extractor per case, so they opt in to the cache explicitly.
+    return not app.config.get("TESTING") or bool(app.config.get("RESUME_TEXT_CACHE_IN_TESTS"))
+
+
+def extract_resume_text_cached(file_storage, filename: str) -> tuple[str, dict[str, Any]]:
+    if not resume_text_cache_enabled():
+        return extract_resume_text(file_storage, filename)
+    try:
+        file_storage.stream.seek(0)
+        data = file_storage.stream.read()
+        file_storage.stream.seek(0)
+    except (AttributeError, OSError, ValueError):
+        return extract_resume_text(file_storage, filename)
+    key = (hashlib.sha256(data).hexdigest(), get_file_extension(filename))
+    now = monotonic()
+    with _resume_text_cache_lock:
+        for stale_key in [item for item, (saved_at, _, _) in _resume_text_cache.items() if now - saved_at > RESUME_TEXT_CACHE_SECONDS]:
+            del _resume_text_cache[stale_key]
+        cached = _resume_text_cache.get(key)
+        if cached:
+            _resume_text_cache.move_to_end(key)
+            return cached[1], dict(cached[2])
+    resume_text, document_info = extract_resume_text(file_storage, filename)
+    with _resume_text_cache_lock:
+        _resume_text_cache[key] = (now, resume_text, dict(document_info))
+        while len(_resume_text_cache) > RESUME_TEXT_CACHE_SIZE:
+            _resume_text_cache.popitem(last=False)
+    return resume_text, document_info
+
+
+def resume_without_text_message(file_extension: str) -> str:
+    if file_extension in IMAGE_EXTENSIONS:
+        return (
+            "Could not extract any text from the uploaded image. "
+            "Please upload a clearer screenshot/photo or export the resume as a text-based PDF."
+        )
+    return (
+        "Could not extract any text from the uploaded PDF. "
+        "This usually happens when the resume is scanned or image-only. "
+        "Please export the resume as a text-based PDF and upload it again."
+    )
 
 
 def tokenize_keywords(text: str) -> list[str]:
@@ -6981,8 +7041,13 @@ def extract_resume_phone(text: str, near_email: str = "") -> str:
         if re.search(r"\bdoi\b|https?\s*:|www\s*\.", line, re.I):
             # `doi.org/10.35370/bjost.2026.8.3-03` is a reference number, not a phone.
             continue
-        if re.search(r"\b(?:i\.\s?c|ic\s+no|nric|passport|mykad)\b", line, re.I):
-            # `I.C or Passport : 940401-02-****` is an identity number.
+        if re.search(
+            r"\b(?:i\.\s?c|i/c|ic\s*(?:no\b|number\b|[:.])|nric|passport|mykad|kad\s+pengenalan"
+            r"|student\s+(?:ic|id)\b|matric(?:ulation)?\s*(?:no|number|id)?\s*[:.])",
+            line,
+            re.I,
+        ):
+            # `I.C or Passport : 940401-02-****` or `Student IC: 0212...` is an identity number.
             continue
         for match in re.finditer(r"(?:\(?\+\s*)?\(?\d[\d\s().-]{7,}\d", line):
             if match.start() > 0 and re.match(r"[A-Za-z/]", line[match.start() - 1]):
@@ -6999,6 +7064,9 @@ def extract_resume_phone(text: str, near_email: str = "") -> str:
                 continue
             if re.fullmatch(r"(?:(?:19|20)\d{2}[\s()./-]*)+", cleaned.strip("() ")):
                 # Year ranges such as `2021 - 2025 2025`.
+                continue
+            if re.fullmatch(r"\d{6}\s*-\s*\d{2}\s*-\s*\d{4}", cleaned.strip()):
+                # A Malaysian IC number (YYMMDD-PB-####) is not a phone.
                 continue
             digits = re.sub(r"\D", "", cleaned)
             if len(digits) < 8:
@@ -8269,10 +8337,22 @@ NON_RESUME_DOCUMENT_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"(?i)\bthis\s+is\s+to\s+certify\b"
             r"|\bcertificate\s+of\s+(?:participation|completion|achievement|appreciation|attendance)\b"
-            r"|\bsijil\s+penyertaan\b"
+            r"|\bsijil\s+penyertaan\b|\blembaga\s+peperiksaan\b|\bexaminations?\s+syndicate\b"
+            r"|\bcalon\s+yang\s+namanya\b|\blayak\s+dianugerahi\b"
+            r"|\b(?:pengarah\s+peperiksaan|director\s+of\s+examinations)\b|\bmata\s+pelajaran\b"
+            r"|\b(?:cemerlang|kepujian)\s+(?:tertinggi|tinggi|atas)\b"
+            r"|\b(?:has\s+been|is\s+hereby)\s+(?:awarded|conferred)\b"
         ),
     ),
-    ("transcript", re.compile(r"(?i)\b(?:academic\s+)?transcript\b|\bslip\s+keputusan\b")),
+    (
+        "transcript",
+        re.compile(
+            r"(?i)\b(?:academic\s+)?transcript\b|\btranskrip\b|\bslip\s+keputusan\b|\bkeputusan\s+peperiksaan\b"
+            r"|\bstatement\s+of\s+(?:examination\s+)?results?\b|\bexamination\s+results?\b"
+            r"|\bresult\s+(?:slip|summary)\b|\bacademic\s+standing\b|\btotal\s+grade\s+points?\b"
+            r"|\bcredits?\s+(?:taken|gained|earned|calculated|attempted|registered)\b"
+        ),
+    ),
     (
         "job_advert",
         re.compile(
@@ -8302,20 +8382,46 @@ RESUME_HEADING_KEYWORDS = {
     "courses": "certifications", "training": "certifications", "workshops": "certifications",
     "achievements": "achievements", "achievement": "achievements", "awards": "achievements",
     "honours": "achievements", "honors": "achievements",
+    "accomplishments": "achievements", "accomplishment": "achievements",
+    "strengths": "skills", "expertise": "skills",
     "languages": "other", "language": "other", "references": "other", "reference": "other",
     "referees": "other", "hobbies": "other", "interests": "other", "activities": "other",
     "contact": "other", "volunteer": "other", "volunteering": "other", "leadership": "other",
     "extracurricular": "other", "curricular": "other",
 }
 RESUME_HEADING_FUZZY_KEYWORDS = tuple(word for word in RESUME_HEADING_KEYWORDS if len(word) >= 6)
+# Words that may follow the heading word (`EDUCATION BACKGROUND`).
+RESUME_HEADING_TRAILING_WORDS = frozenset({
+    "background", "backgrounds", "detail", "details", "history", "information", "info",
+    "overview", "highlights", "record", "records", "proficiency", "proficiencies", "set",
+})
+# Words of result slips and certificates (`RESULT SUMMARY`, `MINISTRY OF EDUCATION`).
+RESUME_HEADING_BLOCKING_WORDS = frozenset({
+    "result", "results", "grade", "grades", "credit", "credits", "semester", "ministry",
+    "examination", "examinations", "confidential", "overall", "total", "transcript", "subject", "subjects",
+})
+# Course rows of a transcript start with a course code (`CSC2013 Data Structures 3 A`,
+# `CSC 1013 ...`). Dates and exam years (`JAN 2024`, `SPM 2019`) are not course
+# codes, so a year after a space or a month name does not count.
+RESUME_COURSE_ROW_PATTERN = re.compile(
+    r"^\W*(?!(?i:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:\b|(?:19|20)\d{2}\b))[A-Z]{2,5}"
+    r"(?:-?\d{3,5}|\s-?\s?(?!(?:19|20)\d{2}\b)\d{3,5})[A-Z]?\b"
+)
+RESULTS_TABLE_MIN_ROWS = 5
 
 
 def detect_loose_resume_heading(line: str) -> str:
-    """Section of a short heading-like line, allowing one OCR slip in long words."""
+    """Section of a short heading-like line, allowing one OCR slip in long words.
+
+    The heading word has to end the line, after which only words such as
+    `background` or OCR crumbs of one or two letters may follow, so a course
+    such as `Academic English` or a title such as `Ministry of Education Malaysia`
+    is not read as a heading. Lines with numbers are course rows or dates.
+    """
 
     text = re.split(r"\.{3,}|_{3,}|-{3,}|…", str(line or ""), maxsplit=1)[0]
     text = re.sub(r"^[\W\d]+", "", text).strip(" .:|-")
-    if not text or len(text) > 48:
+    if not text or len(text) > 48 or re.search(r"\d", text):
         return ""
     words = re.findall(r"[A-Za-z]+", text)
     if not words or len(words) > 6:
@@ -8323,24 +8429,29 @@ def detect_loose_resume_heading(line: str) -> str:
     exact = detect_resume_section_heading(text)
     if exact:
         return exact
-    for word in words:
-        lower = word.lower()
-        if lower in RESUME_HEADING_KEYWORDS:
-            return RESUME_HEADING_KEYWORDS[lower]
-        if len(lower) >= 6:
-            for keyword in RESUME_HEADING_FUZZY_KEYWORDS:
-                if abs(len(keyword) - len(lower)) <= 1 and plain_edit_distance(lower, keyword) <= 1:
-                    return RESUME_HEADING_KEYWORDS[keyword]
+    lowered = [word.lower() for word in words]
+    if RESUME_HEADING_BLOCKING_WORDS.intersection(lowered):
+        return ""
+    while len(lowered) > 1 and (len(lowered[-1]) <= 2 or lowered[-1] in RESUME_HEADING_TRAILING_WORDS):
+        lowered.pop()
+    last = lowered[-1]
+    if last in RESUME_HEADING_KEYWORDS:
+        return RESUME_HEADING_KEYWORDS[last]
+    if len(last) >= 6:
+        for keyword in RESUME_HEADING_FUZZY_KEYWORDS:
+            if abs(len(keyword) - len(last)) <= 1 and plain_edit_distance(last, keyword) <= 1:
+                return RESUME_HEADING_KEYWORDS[keyword]
     return ""
 
 
 def assess_resume_document(resume_text: str) -> dict[str, Any]:
     """Decide whether extracted text is a resume before it is analysed.
 
-    A resume shows the person (name, email, phone or profile link) and resume
-    sections. Letters, certificates, transcripts, job adverts and reports have
-    their own wording; they only pass when they also carry a full resume, such
-    as a cover letter followed by the resume in one PDF.
+    A resume shows how to contact the person (email, phone or profile link)
+    and resume sections. Letters, certificates, transcripts, job adverts and
+    reports have their own wording; they only pass when they also carry a full
+    resume, such as a cover letter followed by the resume in one PDF. A printed
+    name is not enough on its own: certificates and result slips show one too.
     """
 
     source = clean_resume_source_text(resume_text)
@@ -8358,27 +8469,34 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
             sections.add(section)
 
     non_resume_signals = [name for name, pattern in NON_RESUME_DOCUMENT_SIGNALS if pattern.search(source)]
+    course_rows = sum(1 for line in source.splitlines() if RESUME_COURSE_ROW_PATTERN.match(line.strip()))
+    if course_rows >= RESULTS_TABLE_MIN_ROWS:
+        non_resume_signals.append("results_table")
     email = extract_resume_email(source)
-    has_identity = bool(
+    has_contact = bool(
         email
         or extract_resume_phone(source, email)
         or re.search(r"linkedin\s*\.\s*com|github\s*\.\s*com", source, re.I)
-        or infer_resume_name_from_text(source)
     )
+    has_identity = has_contact or bool(infer_resume_name_from_text(source))
     section_count = len(sections)
-    if section_count >= 4:
+    if "results_table" in non_resume_signals:
+        # A transcript or result slip passes only with a whole resume in the same file.
+        is_resume = section_count >= 4 and has_contact
+    elif section_count >= 4:
         is_resume = True
     elif len(non_resume_signals) >= 2:
         is_resume = False
     elif non_resume_signals:
         is_resume = section_count >= 3
     else:
-        is_resume = section_count >= 2 or (section_count >= 1 and has_identity)
+        is_resume = section_count >= 2 or (section_count >= 1 and has_contact)
     return {
         "is_resume": is_resume,
         "sections": sorted(sections),
         "non_resume_signals": non_resume_signals,
         "has_identity": has_identity,
+        "has_contact": has_contact,
     }
 
 
@@ -13553,12 +13671,35 @@ def site_icon():
 
 @app.get("/resume-template.docx")
 def download_resume_template():
-    """Our own one-column ATS resume template, to fill in with Word or Google Docs."""
+    """The first template (software engineer, internship); kept for older links."""
     return send_file(
         BytesIO(build_resume_template_docx()),
         mimetype=DOCX_MIMETYPE,
         as_attachment=True,
         download_name=RESUME_TEMPLATE_FILE_NAME,
+        max_age=3600,
+    )
+
+
+@app.get("/resume-templates")
+def get_resume_templates():
+    """Our own one-column ATS templates by field, with the lines for the previews."""
+    response = jsonify(list_resume_templates())
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
+@app.get("/resume-templates/<template_key>.docx")
+def download_resume_template_by_key(template_key: str):
+    found = find_resume_template(template_key)
+    if found is None:
+        return jsonify({"detail": "Template not found"}), 404
+    field, _, level_label, _ = found
+    return send_file(
+        BytesIO(build_resume_template_docx(template_key)),
+        mimetype=DOCX_MIMETYPE,
+        as_attachment=True,
+        download_name=template_file_name(field, level_label),
         max_age=3600,
     )
 
@@ -13598,6 +13739,52 @@ def api_index():
             ],
         }
     )
+
+
+@app.post("/check-resume-file")
+def check_resume_file():
+    """Check a file as soon as it is chosen, so only a resume can be analysed.
+
+    The analysis runs the same check again; this one lets the upload window
+    show the problem before the student presses Analyse.
+    """
+    try:
+        current_user = get_authenticated_session_user()
+    except DatabaseErrors:
+        return jsonify({"detail": "Database error while validating session"}), 500
+    if not current_user:
+        return jsonify({"detail": "Authentication required"}), 401
+
+    if should_enforce_extra_rate_limits():
+        try:
+            enforce_rate_limit_specs(
+                [(
+                    "resume_check_ip",
+                    normalize_rate_limit_client_ip(get_request_client_ip()),
+                    ANALYSIS_REQUEST_LIMIT_PER_IP * 3,
+                    ANALYSIS_RATE_WINDOW_MINUTES,
+                )],
+                "Too many file checks. Please wait before trying again.",
+            )
+        except RequestRateLimitError as error:
+            return build_rate_limit_response(error)
+
+    resume_file = request.files.get("resume_file")
+    if resume_file is None or not resume_file.filename:
+        return jsonify({"detail": "A resume file must be uploaded"}), 400
+    file_extension = get_file_extension(resume_file.filename)
+    if file_extension not in SUPPORTED_RESUME_EXTENSIONS:
+        return jsonify({"detail": "Only PDF, PNG, JPG, or JPEG resumes are supported"}), 400
+
+    try:
+        resume_text, _ = extract_resume_text_cached(resume_file, resume_file.filename)
+    except ValueError as error:
+        return jsonify({"is_resume": False, "reason": "unreadable", "detail": str(error)})
+    if not resume_text:
+        return jsonify({"is_resume": False, "reason": "unreadable", "detail": resume_without_text_message(file_extension)})
+    if not assess_resume_document(resume_text)["is_resume"]:
+        return jsonify({"is_resume": False, "reason": "not_a_resume", "detail": NOT_A_RESUME_MESSAGE})
+    return jsonify({"is_resume": True, "reason": "", "detail": ""})
 
 
 @app.post("/analyze-file")
@@ -13652,37 +13839,13 @@ def _analyze_file():
         return jsonify({"detail": "Only PDF, PNG, JPG, or JPEG resumes are supported"}), 400
 
     try:
-        resume_text, document_info = extract_resume_text(resume_file, resume_file.filename)
+        resume_text, document_info = extract_resume_text_cached(resume_file, resume_file.filename)
     except ValueError as error:
         return jsonify({"detail": str(error)}), 400
     mark_phase("extract")
 
     if not resume_text:
-        if file_extension in IMAGE_EXTENSIONS:
-            return (
-                jsonify(
-                    {
-                        "detail": (
-                            "Could not extract any text from the uploaded image. "
-                            "Please upload a clearer screenshot/photo or export the resume as a text-based PDF."
-                        )
-                    }
-                ),
-                400,
-            )
-
-        return (
-            jsonify(
-                {
-                    "detail": (
-                        "Could not extract any text from the uploaded PDF. "
-                        "This usually happens when the resume is scanned or image-only. "
-                        "Please export the resume as a text-based PDF and upload it again."
-                    )
-                }
-            ),
-            400,
-        )
+        return jsonify({"detail": resume_without_text_message(file_extension)}), 400
 
     # Only resumes are analysed: an offer letter or certificate is refused here,
     # before it is scored, saved or counted in history.
