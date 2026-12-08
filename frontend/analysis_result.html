@@ -219,8 +219,6 @@
         .progress-delta[data-trend="declined"] { background: #fde5e5; color: #a1262b; }
         .progress-delta[data-trend="unchanged"] { background: #eef2f6; color: #44556a; }
         .report-progress-summary { max-width: 62rem; margin-top: .7rem; color: var(--studio-muted); font-size: .9rem; line-height: 1.6; }
-        .report-progress-components { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .85rem; color: var(--studio-muted); font-size: .8rem; }
-        .report-progress-components strong { color: var(--studio-ink); }
         .report-progress-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; margin-top: 1.1rem; }
         .report-progress-grid article { min-width: 0; padding: .9rem 1rem; border: 1px solid #dbe8f4; border-radius: 14px; background: #fff; }
         .report-progress-grid h3 { color: var(--studio-muted); font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -564,8 +562,8 @@
         .sample-preview-note { margin: .75rem 0 0; color: #526174; font-size: .74rem; line-height: 1.5; }
         /* Minimize controls for the long report blocks. Phones start minimized
            ("Since your last check", ATS Feedback); the Priority Improvement Plan
-           starts as numbered rows on every screen because "Your next 3 edits"
-           already shows the first three in full. */
+           (only the edits after the first three, which "Your next 3 edits"
+           shows) starts as numbered rows on every screen. */
         .report-collapse-toggle { display: inline-flex; flex: none; align-items: center; gap: .4rem; min-height: 38px; padding: .45rem .85rem; border: 1px solid #c4dbef; border-radius: 10px; background: #fff; color: var(--studio-teal-dark); font-size: .8rem; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
         .report-collapse-toggle:hover { border-color: var(--studio-teal); background: #f5faff; }
         .report-collapse-toggle:focus-visible { outline: 3px solid rgba(8,127,236,.35); outline-offset: 2px; }
@@ -590,7 +588,6 @@
         .priority-action-summary:focus-visible { outline: 3px solid rgba(8,127,236,.35); outline-offset: -3px; border-radius: inherit; }
         .priority-action-number { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; font-weight: 800; }
         .priority-action-title { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.3; }
-        .priority-action-title small { display: block; margin-bottom: .2rem; color: var(--studio-muted); font-size: .66rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
         .priority-action-chevron { width: 18px; height: 18px; color: #8a98a8; transition: transform .25s ease, color .2s ease; }
         .priority-action-details[open] .priority-action-chevron { transform: rotate(180deg); }
         .priority-action-body { padding: 0 1.1rem 1.15rem; }
@@ -838,15 +835,16 @@
            plan, a ranked bar chart for the Top 3 roles and a one-line role route. */
         .report-sample-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0 0 .5rem; padding: 0; border: 0; border-radius: 0; background: none; color: #16466f; font-size: .86rem; line-height: 1.45; }
         .report-sample-banner strong { flex: none; padding: .3rem .75rem; border-radius: 999px; background: #0b5cad; color: #fff; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
-        /* Progress: a 0-100 bar filled in blue up to the score both checks share,
-           then the change in its own colour - green for points gained, red for
-           points lost - so the bar reads like the "-11.1 points" chip above it. */
+        /* Progress: a 0-100 bar filled in green from the left up to the score
+           both checks share, then the change in a stronger colour - deeper
+           green for points gained, red for points lost - so the bar reads like
+           the "+11.1 points" chip above it. */
         .report-progress-score { display: grid; gap: .9rem; }
         .progress-numbers { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem; }
         .progress-track { position: relative; max-width: 34rem; height: .8rem; margin: .2rem 0 .3rem; overflow: hidden; border-radius: 999px; background: #e2ecf6; }
         .progress-track-kept, .progress-track-change { position: absolute; top: 0; bottom: 0; transform-origin: left; animation: reportBarFill .8s cubic-bezier(.22,1,.36,1) both; }
-        .progress-track-kept { left: 0; width: var(--kept); background: var(--studio-teal); animation-delay: .2s; }
-        .progress-track-change { left: var(--kept); width: var(--change); background: #2fa874; animation-delay: .95s; }
+        .progress-track-kept { left: 0; width: var(--kept); background: #6cc596; animation-delay: .2s; }
+        .progress-track-change { left: var(--kept); width: var(--change); background: #1f9560; animation-delay: .95s; }
         .progress-track-change[data-trend="declined"] { background: #d9534f; }
         .progress-track-change[data-trend="unchanged"] { display: none; }
         .progress-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 2.5rem; margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px dashed #cfe0ef; }
@@ -867,7 +865,8 @@
         .report-quick-list article:not(:last-child)::before, .priority-action-grid > .priority-action:not(:last-child)::before { content: ""; position: absolute; left: 1.2rem; top: 3.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, #b9d6f2 0 5px, rgba(185,214,242,0) 5px 10px); }
         .quick-edit-summary, .priority-action-summary { grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 1rem; padding: .9rem .75rem .9rem 0; border-radius: 14px; }
         .report-quick-list .quick-edit-number, .report-shell .priority-action-number { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid #9cc9f2; border-radius: 50%; background: #fff; color: var(--studio-teal-dark); font-family: Manrope, Inter, sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0; }
-        .report-quick-list article:first-child .quick-edit-number, .report-shell .priority-action-grid > .priority-action:first-child .priority-action-number { border-color: var(--studio-teal); background: var(--studio-teal); color: #fff; box-shadow: 0 0 0 5px rgba(8,127,236,.14); }
+        /* Only edit 1 (at the top) is filled; the plan below continues from edit 4. */
+        .report-quick-list article:first-child .quick-edit-number { border-color: var(--studio-teal); background: var(--studio-teal); color: #fff; box-shadow: 0 0 0 5px rgba(8,127,236,.14); }
         .quick-edit-summary h3, .priority-action-title { grid-column: 2; grid-row: 1; }
         .quick-edit-chevron, .priority-action-chevron { grid-column: 3; grid-row: 1; }
         .quick-edit-summary h3 { margin: 0; font-size: 1.02rem; }
@@ -1041,8 +1040,6 @@ html[data-theme="dark"] .progress-delta[data-trend="improved"]{background-image:
 html[data-theme="dark"] .progress-delta[data-trend="declined"]{background-image:none;background-color:#2f1c1c;color:#ff8883}
 html[data-theme="dark"] .progress-delta[data-trend="unchanged"]{background-image:none;background-color:#1a1f25;color:#a7bbd3}
 html[data-theme="dark"] .report-progress-summary{color:var(--studio-muted)}
-html[data-theme="dark"] .report-progress-components{color:var(--studio-muted)}
-html[data-theme="dark"] .report-progress-components strong{color:var(--studio-ink)}
 html[data-theme="dark"] .report-progress-grid article{border-color:#2f3d49;background-image:none;background-color:#1f252c}
 html[data-theme="dark"] .report-progress-grid h3{color:var(--studio-muted)}
 html[data-theme="dark"] .progress-chip{background-image:none;background-color:#191e24;color:#aecbe8}
@@ -1167,7 +1164,6 @@ html[data-theme="dark"] .report-collapse-toggle:hover{border-color:var(--studio-
 html[data-theme="dark"] .report-collapse-toggle:focus-visible{outline-color:rgba(8,127,236,.35)}
 html[data-theme="dark"] .priority-action-summary:hover .priority-action-chevron{color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 html[data-theme="dark"] .priority-action-summary:focus-visible{outline-color:rgba(8,127,236,.35)}
-html[data-theme="dark"] .priority-action-title small{color:var(--studio-muted)}
 html[data-theme="dark"] .priority-action-chevron{color:#8a98a8}
 html[data-theme="dark"] .role-match-summary:focus-visible{outline-color:rgba(8,127,236,.35)}
 html[data-theme="dark"] .role-match-name small{color:var(--studio-muted)}
@@ -1243,8 +1239,8 @@ html[data-theme="dark"] .evidence-tile-detail strong{color:var(--studio-ink)}
 html[data-theme="dark"] .report-sample-banner{border-color:currentcolor;background-image:none;background-color:transparent;color:#94c6f6}
 html[data-theme="dark"] .report-sample-banner strong{background-image:none;background-color:#0b5cad;color:#fff}
 html[data-theme="dark"] .progress-track{background-image:none;background-color:#1e2831}
-html[data-theme="dark"] .progress-track-kept{background-image:none;background-color:var(--studio-teal)}
-html[data-theme="dark"] .progress-track-change{background-image:none;background-color:#1f4a35}
+html[data-theme="dark"] .progress-track-kept{background-image:none;background-color:#16402b}
+html[data-theme="dark"] .progress-track-change{background-image:none;background-color:#1f9560}
 html[data-theme="dark"] .progress-track-change[data-trend="declined"]{background-image:none;background-color:#d9534f}
 html[data-theme="dark"] .progress-ledger{border-top-color:#2d3f4f}
 html[data-theme="dark"] .progress-ledger-title{color:var(--studio-ink)}
@@ -1257,7 +1253,7 @@ html[data-theme="dark"] .progress-ledger li h3{color:var(--studio-muted)}
 html[data-theme="dark"] .report-quick-list article,html[data-theme="dark"] .priority-action-grid > .priority-action{border-color:currentcolor;background-image:none;background-color:transparent;box-shadow:none}
 html[data-theme="dark"] .report-quick-list article:not(:last-child)::before,html[data-theme="dark"] .priority-action-grid > .priority-action:not(:last-child)::before{background-image:repeating-linear-gradient(to bottom, #102f49 0 5px, rgba(185,214,242,0) 5px 10px);background-color:transparent}
 html[data-theme="dark"] .report-quick-list .quick-edit-number,html[data-theme="dark"] .report-shell .priority-action-number{border-color:#2d465d;background-image:none;background-color:#1f252c;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
-html[data-theme="dark"] .report-quick-list article:first-child .quick-edit-number,html[data-theme="dark"] .report-shell .priority-action-grid > .priority-action:first-child .priority-action-number{border-color:var(--studio-teal);background-image:none;background-color:var(--studio-teal);color:#fff;box-shadow:0 0 0 5px rgba(8,127,236,.14)}
+html[data-theme="dark"] .report-quick-list article:first-child .quick-edit-number{border-color:var(--studio-teal);background-image:none;background-color:var(--studio-teal);color:#fff;box-shadow:0 0 0 5px rgba(8,127,236,.14)}
 @media (hover: hover){
 html[data-theme="dark"] .quick-edit-summary:hover h3,html[data-theme="dark"] .priority-action-summary:hover .priority-action-title{color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 }
@@ -1313,8 +1309,11 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
   html[data-theme="dark"] :is(.progress-track, .role-match-bar) { background-color: #2b3743; }
   html[data-theme="dark"] .role-match-bar > span { background-color: #3f77ad; }
   html[data-theme="dark"] .role-match[data-final="true"] .role-match-bar > span { background-color: var(--studio-teal); }
-  /* Points gained stay a clear green (the generated twin is too dark to see). */
-  html[data-theme="dark"] .progress-track-change { background-color: #2fa874; }
+  /* Progress bar: a calm green up to the shared score, brighter green for points
+     gained (the generated twins are too dark to see); points lost stay red. */
+  html[data-theme="dark"] .progress-track-kept { background-color: #2c7553; }
+  html[data-theme="dark"] .progress-track-change { background-color: #35b97c; }
+  html[data-theme="dark"] .progress-track-change[data-trend="declined"] { background-color: #d9534f; }
 }
 </style>
 </head>
@@ -1356,7 +1355,8 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <div>
 <span class="report-eyebrow" id="reportEyebrow">Resume feedback</span>
 <h1 id="reportTitle">Your resume, clearly reviewed.</h1>
-<p class="report-hero-copy" id="reportSummaryRole">Your role comparison and resume evidence appear below.</p>
+<!-- Only shown when the result needs human review; the role is named in the Overview. -->
+<p class="report-hero-copy" id="reportSummaryRole" hidden></p>
 </div>
 <!-- The score counts up; tap it to replay and to see the parts that make it up. -->
 <div class="report-score-card">
@@ -1378,7 +1378,7 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <div id="reportProgressBody" aria-live="polite"></div>
 </section>
 <section class="report-quick" aria-labelledby="quickActionsTitle">
-<div class="report-quick-head"><div><span class="report-eyebrow">Start here</span><h2 id="quickActionsTitle">Your next three edits</h2></div><a href="#improve">Read the full improvement plan</a><button class="report-collapse-toggle" type="button" data-collapse-toggle="quick" data-collapse-mode="items" data-collapse-default="phone" aria-controls="quickActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
+<div class="report-quick-head"><div><span class="report-eyebrow">Start here</span><h2 id="quickActionsTitle">Your next three edits</h2></div><a id="quickMoreLink" href="#improve" hidden>Read the full improvement plan</a><button class="report-collapse-toggle" type="button" data-collapse-toggle="quick" data-collapse-mode="items" data-collapse-default="phone" aria-controls="quickActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
 <div class="report-quick-list flow-list" id="quickActionList" aria-live="polite"></div>
 </section>
 </div>
@@ -1464,7 +1464,6 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <summary><span>How the score is worked out</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <p id="scoreMeaningText">Run an analysis to see what the score means.</p>
 <ul class="report-summary-weights" id="scoreWeightList"></ul>
-<p id="scoreFormulaText">Live score components will appear here.</p>
 </details>
 </div>
 </div>
@@ -1515,7 +1514,7 @@ Top role matches will appear after analysis.
 <p class="text-xs uppercase tracking-widest font-bold text-secondary mb-2">Personal improvement plan</p>
 <h2 class="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight">Priority Improvement Plan</h2>
 </div>
-<div class="report-plan-tools"><span class="px-3 py-1 rounded-full bg-surface-container-high text-primary text-xs font-bold" id="recommendationPlanBadge">Waiting for analysis</span><button class="report-collapse-toggle" type="button" data-collapse-toggle="plan" data-collapse-mode="items" data-collapse-default="always" aria-controls="priorityActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
+<div class="report-plan-tools"><button class="report-collapse-toggle" type="button" data-collapse-toggle="plan" data-collapse-mode="items" data-collapse-default="always" aria-controls="priorityActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
 </div>
 <div class="priority-action-grid" id="priorityActionList">
 <article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">
@@ -1523,9 +1522,9 @@ Recommendation actions will appear after analysis.
 </article>
 </div>
 <!-- One strategy card: what the draft adds (with proof) and what it keeps. The role
-     is already named in the Role Fit section above, so it is not repeated here. -->
-<article class="mt-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5">
-<p class="text-xs uppercase tracking-widest text-on-surface-variant mb-2">Resume Generator Strategy</p>
+     is already named in the Role Fit section above, so it is not repeated here.
+     A group with no words is hidden instead of saying "none". -->
+<article class="mt-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5" id="resumeStrategyCard">
 <h3 class="text-xl font-bold text-primary">Keywords for your next draft</h3>
 <div class="report-strategy-groups">
 <div>
@@ -3310,70 +3309,62 @@ Download PDF
         return actions.slice(0, 5).map((item, index) => ({ ...item, priority: index + 1 }));
     }
 
-    function renderKeywordPills(id, items, emptyText, colorClass) {
+    // Fills one group of the strategy card. A group with no words is hidden
+    // instead of saying "none"; returns whether the group has any words.
+    function renderKeywordPills(id, items, colorClass) {
         const container = document.getElementById(id);
         if (!container) {
-            return;
+            return false;
         }
         const cleanItems = Array.isArray(items) ? items.filter(Boolean).slice(0, 8) : [];
-        if (!cleanItems.length) {
-            container.innerHTML = '<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold">' + escapeHtml(emptyText) + '</span>';
-            return;
-        }
         container.innerHTML = cleanItems.map((item) => (
             '<span class="px-3 py-1 rounded-full ' + colorClass + ' text-xs font-semibold">' + escapeHtml(item) + '</span>'
         )).join("");
+        if (container.parentElement) container.parentElement.hidden = !cleanItems.length;
+        return cleanItems.length > 0;
+    }
+
+    // The edits a result asks for, in priority order (the backend sends up to 5).
+    // "Your next 3 edits" shows the first three; the Priority Improvement Plan
+    // lists only the ones after them, so no edit appears twice.
+    const QUICK_EDIT_COUNT = 3;
+    function getPriorityActions(module) {
+        return Array.isArray(module && module.priority_actions)
+            ? module.priority_actions.filter((item) => item && (item.action || item.title || item.detail)).slice(0, 5)
+            : [];
     }
 
     function renderRecommendationPlan(module, context = {}) {
         const actionList = document.getElementById("priorityActionList");
         const safeModule = module && typeof module === "object" ? module : {};
-        if (context.empty) {
-            setText("recommendationPlanBadge", "Waiting for analysis");
-            renderKeywordPills("resumeStrategyKeywordList", [], "Keyword targets pending.", "bg-error-container text-on-error-container");
-            renderKeywordPills("resumeStrategyEvidenceList", [], "Matched evidence pending.", "bg-secondary-container/20 text-on-secondary-container");
-            if (actionList) {
-                actionList.innerHTML =
-                    '<article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">' +
-                        'Recommendation actions will appear after analysis.' +
-                    '</article>';
-            }
-            syncCollapseToggle("priorityActionList", false);
-            return;
-        }
         const strategy = safeModule.resume_generation_strategy && typeof safeModule.resume_generation_strategy === "object"
             ? safeModule.resume_generation_strategy
             : {};
-        const fallbackActions = buildFallbackRecommendationActions(context);
-        const actions = Array.isArray(safeModule.priority_actions) && safeModule.priority_actions.length
-            ? safeModule.priority_actions.filter(Boolean).slice(0, 5)
-            : fallbackActions;
-        // No summary line here: the role is in Role Fit, the priority is the first
-        // row below, and the keywords are in the strategy card.
-        setText("recommendationPlanBadge", safeModule.status === "ready" ? "Ready for user action" : "Generated from analysis");
-
-        renderKeywordPills(
+        const hasKeywordTargets = renderKeywordPills(
             "resumeStrategyKeywordList",
             strategy.keyword_targets || context.missingKeywords || [],
-            "No priority keyword gaps.",
             "bg-error-container text-on-error-container"
         );
-        renderKeywordPills(
+        const hasEvidence = renderKeywordPills(
             "resumeStrategyEvidenceList",
             strategy.evidence_to_keep || context.matchedSignals || [],
-            "No matched evidence detected yet.",
             "bg-secondary-container/20 text-on-secondary-container"
         );
+        const strategyCard = document.getElementById("resumeStrategyCard");
+        if (strategyCard) strategyCard.hidden = !hasKeywordTargets && !hasEvidence;
 
         if (!actionList) {
             return;
         }
+        // Older results without priority actions keep their full fallback list.
+        const priorityActions = getPriorityActions(safeModule);
+        const actions = priorityActions.length
+            ? priorityActions.slice(QUICK_EDIT_COUNT)
+            : buildFallbackRecommendationActions(context);
+        actionList.hidden = !actions.length;
+        syncCollapseToggle("priorityActionList", actions.length > 0);
         if (!actions.length) {
-            actionList.innerHTML =
-                '<article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">' +
-                    'Recommendation actions will appear after analysis.' +
-                '</article>';
-            syncCollapseToggle("priorityActionList", false);
+            actionList.innerHTML = "";
             return;
         }
 
@@ -3381,7 +3372,6 @@ Download PDF
         const openAttribute = isCollapseTargetOpen("priorityActionList") ? " open" : "";
         actionList.innerHTML = actions.map((item, index) => {
             const priority = Number(item.priority || index + 1);
-            const category = String(item.category || "recommendation").replace(/_/g, " ");
             const keywords = Array.isArray(item.keywords) ? item.keywords.filter(Boolean).slice(0, 4) : [];
             const keywordMarkup = keywords.length
                 ? '<div class="mt-4 flex flex-wrap gap-1.5">' + keywords.map((keyword) => (
@@ -3393,13 +3383,13 @@ Download PDF
                     '<details class="priority-action-details report-collapse-item"' + openAttribute + '>' +
                         '<summary class="priority-action-summary">' +
                             '<span class="priority-action-number bg-primary text-on-primary">' + escapeHtml(priority) + '</span>' +
-                            '<h3 class="priority-action-title text-primary"><small>' + escapeHtml(category) + '</small><span>' + escapeHtml(item.title || "Recommendation action") + '</span></h3>' +
+                            '<h3 class="priority-action-title text-primary">' + escapeHtml(item.title || "Recommendation action") + '</h3>' +
                             '<svg class="priority-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
                         '</summary>' +
                         '<div class="priority-action-body">' +
                             (item.adaptive && item.progress_note ? '<em class="action-progress-note">' + escapeHtml(item.progress_note) + '</em>' : "") +
-                            '<p class="mt-3 text-sm text-on-surface-variant leading-relaxed">' + escapeHtml(item.detail || "Review this part of the resume.") + '</p>' +
-                            '<p class="mt-3 text-sm font-semibold text-primary leading-relaxed">' + escapeHtml(item.action || "Apply this improvement before exporting the resume.") + '</p>' +
+                            // One line, like "Your next 3 edits": what to do (the reason is left out).
+                            '<p class="mt-3 text-sm text-on-surface-variant leading-relaxed">' + escapeHtml(item.action || item.detail || "Review this part of the resume.") + '</p>' +
                             keywordMarkup +
                         '</div>' +
                     '</details>' +
@@ -3414,12 +3404,6 @@ Download PDF
         if (!Number.isFinite(numeric)) return "—";
         const rounded = Math.round(numeric * 10) / 10;
         return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-    }
-
-    function formatProgressDate(value) {
-        const date = value ? new Date(value) : null;
-        if (!date || Number.isNaN(date.getTime())) return "";
-        return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     }
 
     function buildProgressChips(items, tone, emptyText) {
@@ -3449,36 +3433,29 @@ Download PDF
         syncCollapseToggle("reportProgressBody", Boolean(progress.available));
         if (!progress.available) {
             meta.innerHTML = role ? '<span>' + escapeHtml("First check for " + role) + '</span>' : "";
+            meta.hidden = !role;
             body.innerHTML = '<p class="report-progress-summary">' + escapeHtml("Edit your resume, then check it again with the same role. This card will show what improved and what is still missing.") + '</p>';
             return;
         }
 
-        const checkedOn = formatProgressDate(progress.previous_checked_at);
-        meta.innerHTML =
-            '<span>' + escapeHtml("Check " + (Number(progress.check_number) || 2) + " for " + (role || "this role")) + '</span>' +
-            (checkedOn ? '<span>' + escapeHtml("Compared with your check on " + checkedOn) + '</span>' : "");
+        // Less text: no check-number/date line (the eyebrow already says "Since your
+        // last check"), no sentence repeating the numbers and the "Now shown" words,
+        // and no per-part +points line. The numbers, bar and two lists say it all.
+        meta.innerHTML = "";
+        meta.hidden = true;
 
         const change = Number(progress.score_change) || 0;
         const trend = ["improved", "declined", "unchanged"].includes(progress.trend) ? progress.trend : "unchanged";
         const deltaText = trend === "unchanged"
             ? "About the same"
             : (change > 0 ? "+" : "-") + formatProgressPoints(Math.abs(change)) + " points";
-        const components = Array.isArray(progress.components)
-            ? progress.components.filter((item) => item && Number(item.change))
-            : [];
-        const componentMarkup = components.length
-            ? '<p class="report-progress-components">' + components.map((item) => (
-                '<span><span>' + escapeHtml(item.label || item.key || "") + '</span> <strong>' +
-                escapeHtml((Number(item.change) > 0 ? "+" : "") + Number(item.change)) + '</strong></span>'
-            )).join("") + '</p>'
-            : "";
         const atsFixed = Array.isArray(progress.ats_issues_fixed) ? progress.ats_issues_fixed : [];
         const atsOpen = (Array.isArray(progress.ats_issues_still_open) ? progress.ats_issues_still_open : [])
             .concat(Array.isArray(progress.ats_issues_new) ? progress.ats_issues_new : []);
         const lost = Array.isArray(progress.keywords_no_longer_found) ? progress.keywords_no_longer_found.filter(Boolean) : [];
 
-        // A 0-100 bar: blue up to the lower of the two scores (what both checks
-        // share), then the change - green if the score went up, red if it fell.
+        // A 0-100 bar filled in green up to the lower of the two scores (what both
+        // checks share), then the change - deeper green if the score went up, red if it fell.
         const fromScore = clampPercent(Number(progress.previous_score) || 0);
         const toScore = clampPercent(Number(progress.current_score) || 0);
         const keptScore = Math.min(fromScore, toScore);
@@ -3511,8 +3488,6 @@ Download PDF
                 '</div>' +
                 track +
             '</div>' +
-            '<p class="report-progress-summary">' + escapeHtml(progress.summary || "") + '</p>' +
-            componentMarkup +
             '<div class="progress-ledger">' +
                 '<section><h3 class="progress-ledger-title" data-tone="good">' + escapeHtml("Better now") + '</h3><ul>' + better + '</ul></section>' +
                 '<section><h3 class="progress-ledger-title" data-tone="warn">' + escapeHtml("Still to do") + '</h3><ul>' + toDo + '</ul></section>' +
@@ -3549,12 +3524,21 @@ Download PDF
     function renderQuickActions(recommendationModule, missingKeywords, qualityCriteria) {
         const list = document.getElementById("quickActionList");
         if (!list) return;
-        const actions = Array.isArray(recommendationModule && recommendationModule.priority_actions)
-            ? recommendationModule.priority_actions.filter((item) => item && (item.action || item.title || item.detail))
-            : [];
+        const actions = getPriorityActions(recommendationModule);
+        // The plan below only lists the edits after these three, so the link says
+        // how many more there are (and is hidden when there are none). Older
+        // results without priority actions keep their own full plan.
+        const moreLink = document.getElementById("quickMoreLink");
+        if (moreLink) {
+            const moreCount = Math.max(0, actions.length - QUICK_EDIT_COUNT);
+            moreLink.textContent = !actions.length
+                ? "Read the full improvement plan"
+                : moreCount === 1 ? "See 1 more edit" : "See " + moreCount + " more edits";
+            moreLink.hidden = actions.length > 0 && !moreCount;
+        }
         // Keyword edits say "add them" or "these terms", so the card lists the words it means.
         const keywordCategories = new Set(["keyword_gap", "ats_wording"]);
-        const quickActions = actions.slice(0, 3).map((item) => ({
+        const quickActions = actions.slice(0, QUICK_EDIT_COUNT).map((item) => ({
             title: String(item.title || "Review this finding"),
             detail: String(item.action || item.detail || ""),
             note: item.adaptive ? String(item.progress_note || "") : "",
@@ -4185,7 +4169,7 @@ Download PDF
             text: band.text + contextText,
             formula: componentText,
             components,
-            employment: employmentText.trim(),
+            // The downloaded report keeps the title/timeline note; the on-screen fold does not.
             method: (formulaSentence + employmentText).trim()
         };
     }
@@ -5214,11 +5198,11 @@ Download PDF
             missingKeywords,
             overallScore: scoreOutOf100
         });
-        // The matched words live in the Overview and Improve sections, so the hero
-        // only names the role.
-        setText("reportSummaryRole", humanReviewRequired
+        // The compared role is named in the Overview ("Compared role: ..."), so the
+        // hero has no line under the title - except the human-review warning.
+        setOptionalText("reportSummaryRole", humanReviewRequired
             ? "The evidence for " + (selectedRole || recommendedRole || "this role") + " needs human review. Use the findings below as guidance for your next edit."
-            : "Compared with " + recommendedRole + ". Start with the suggested edits below.");
+            : "");
 
         const overallScore = document.getElementById("overallScore");
         const aiSummary = document.getElementById("aiSummary");
@@ -5255,7 +5239,6 @@ Download PDF
                 '<li><span>' + escapeHtml(part.name) + ' <small>' + escapeHtml(part.weight) + '</small></span><strong>' + escapeHtml(part.score) + '</strong></li>'
             )).join("");
         }
-        setText("scoreFormulaText", scoreExplanation.employment);
 
         setText("submissionFileNameDisplay", uploadedResumeName || "No resume selected");
         setText("submissionFileTypeDisplay", fileType);

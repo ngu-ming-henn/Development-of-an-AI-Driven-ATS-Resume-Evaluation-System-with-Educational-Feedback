@@ -70,8 +70,8 @@ class ReportShapeTests(unittest.TestCase):
     def test_progress_is_a_track_and_two_lists(self):
         progress = function_source("renderProgress")
         self.assertIn('<div class="progress-track" role="img"', progress)
-        # Filled bar: blue up to the score both checks share, then the change
-        # (green gained / red lost). No dots to decode.
+        # Filled bar: green up to the score both checks share, then the change
+        # (deeper green gained / red lost). No dots to decode.
         self.assertIn("--kept:' + keptScore + '%;--change:' + Math.abs(toScore - fromScore) + '%", progress)
         self.assertIn('<span class="progress-track-kept"></span>', progress)
         self.assertIn('<span class="progress-track-change" data-trend="\' + trend + \'"></span>', progress)
