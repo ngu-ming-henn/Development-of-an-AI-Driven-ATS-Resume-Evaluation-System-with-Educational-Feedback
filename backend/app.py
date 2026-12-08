@@ -8300,10 +8300,7 @@ def split_out_resume_references(resume_text: str, own_names: Iterable[str] = ())
 
 # Resume check before analysis: letters, certificates, transcripts, job adverts
 # and reports are refused instead of being scored as if they were resumes.
-NOT_A_RESUME_MESSAGE = (
-    "This file does not look like a resume. Please upload your correct resume "
-    "with your name, contact details and sections such as Education and Skills."
-)
+NOT_A_RESUME_MESSAGE = "This file does not look like a resume. Please upload your correct resume."
 NON_RESUME_DOCUMENT_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "letter_greeting",
@@ -8368,6 +8365,174 @@ NON_RESUME_DOCUMENT_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
 )
+# Application forms, guides, job adverts, course outlines, company profiles,
+# event posters and reports share headings and contact details with resumes
+# ("EDUCATION", "Skills", a phone number), so each is found by its own cues.
+NON_RESUME_DOCUMENT_CUES: tuple[tuple[str, int, tuple[re.Pattern[str], ...]], ...] = (
+    (
+        "application_form",
+        2,
+        (
+            re.compile(
+                r"(?i)\b(?:internship|employment|job|student|scholarship|membership|registration|admission)"
+                r"\s+application\b|\bapplication\s+form\b|\bborang\s+(?:permohonan|pendaftaran|maklumat)\b"
+            ),
+            re.compile(r"(?i)\bif\s+(?:yes|no)\b|\bjika\s+(?:ya|tidak)\b"),
+            re.compile(r"(?i)\bdd\s*/\s*mm\s*/\s*(?:yy)?yy\b"),
+            re.compile(r"(?i)\b(?:do|did|are|were|have|has)\s+you\b"),
+            re.compile(
+                r"(?i)\bplease\s+(?:specify|tick|attach|fill|complete|state|indicate)\b"
+                r"|\bfor\s+office\s+use\b|\btick\s+where\s+applicable\b"
+            ),
+            re.compile(r"(?i)\b(?:yes|ya)\s*/?\s*(?:no|tidak)\b"),
+            re.compile(r"_{4,}"),
+            re.compile(
+                r"(?i)\b(?:confirm|declare|certify)\s+that\s+(?:the\s+|all\s+)?(?:information|particulars|details)"
+                r"\s+(?:on|in|given\s+in)\s+this\s+(?:form|application)\b"
+            ),
+        ),
+    ),
+    (
+        "guide",
+        3,
+        (
+            re.compile(r"(?i)\broad\s?map\b"),
+            re.compile(r"(?im)^\W*checkpoints?\s*:"),
+            re.compile(r"(?im)^\W*(?:phase|chapter|lesson|module|unit|week|day|part|step)\s+\d+\s*[:\-–—]"),
+            re.compile(r"(?im)^\W*glossary\b"),
+            re.compile(r"(?im)^\W*table\s+of\s+contents\b"),
+            re.compile(r"(?i)\bthanks?\s+(?:you\s+)?for\s+reading\b"),
+            re.compile(
+                r"(?i)\bin\s+this\s+(?:phase|chapter|lesson|guide|course|tutorial|module|e-?book|book|article"
+                r"|post|video|series|roadmap)\b"
+            ),
+            re.compile(r"(?i)\b(?:you['’]ll|you\s+will)\s+(?:learn|build|need|discover|be\s+able)\b"),
+            re.compile(
+                r"(?i)\bstay\s+connected\b|\bsubscribe\s+(?:to|for)\b|\bnewsletter\s*:"
+                r"|\bjoin\s+(?:our|the|my)\s+(?:discord|community|newsletter)\b"
+            ),
+            re.compile(r"(?i)\blet['’]s\s+(?:go|get\s+started|begin|dive|start)\b"),
+        ),
+    ),
+    (
+        "job_posting",
+        3,
+        (
+            re.compile(r"(?im)^\W*(?:job\s+|key\s+|minimum\s+|entry\s+)?requirements?\s*:?\s*$"),
+            re.compile(r"(?i)\b(?:candidates?|applicants?)\s+(?:must|should|shall)\b|\bthe\s+(?:ideal|successful)\s+candidate\b"),
+            re.compile(r"(?i)\bwhat\s+we\s+offer\b|\bwe\s+are\s+(?:looking|hiring|seeking)\b|\bjoin\s+our\s+(?:team|company)\b"),
+            re.compile(
+                r"(?i)\bhow\s+to\s+apply\b|\bapply\s+(?:now|today|here|online|before|by)\b"
+                r"|\binterested\s+(?:candidates|applicants)\b"
+            ),
+            re.compile(
+                r"(?i)\b(?:send|email|submit|forward)\s+(?:your|their|a|an)\s+(?:updated\s+)?(?:resume|cv|application)\b"
+            ),
+            re.compile(r"(?i)\b(?:is|are|will\s+be|would\s+be)\s+(?:an?\s+)?(?:added\s+)?(?:advantage|plus|advantageous)\b"),
+            re.compile(r"(?i)\byou\s+will\s+(?:be|join|work|help|report|lead)\b|\byou['’]ll\s+(?:be|join|work|help|report|lead)\b"),
+            re.compile(r"(?i)\babout\s+(?:the\s+)?(?:role|job|position|opportunity)\b|\bjob\s+(?:type|highlights)\s*:"),
+            re.compile(
+                r"(?i)\bat\s+least\s+(?:\d+|one|two|three|four|five)\s+years?\b"
+                r"|\bminimum\s+(?:of\s+)?(?:\d+|one|two|three)\s+years?\b"
+            ),
+            re.compile(r"(?im)^\W*(?:benefits|perks|what\s+you['’]ll\s+get)\s*:?\s*$"),
+        ),
+    ),
+    (
+        "course_material",
+        3,
+        (
+            re.compile(
+                r"(?i)\bcourse\s+(?:outline|synopsis|code|name|information|plan|coordinator|learning\s+outcomes?)\b"
+            ),
+            re.compile(r"(?i)\blearning\s+(?:outcomes?|objectives?)\b|\b[CP]LO\s?\d\b"),
+            re.compile(r"(?im)^\W*synopsis\b"),
+            re.compile(r"(?i)\bcredit\s+(?:hours?|value|units?)\b|\bstudent\s+learning\s+time\b"),
+            re.compile(r"(?i)\bpre-?requisites?\b"),
+            re.compile(
+                r"(?i)\b(?:assignments?|quiz(?:zes)?|tests?|mid-?term|final\s+(?:exam|examination)|lab\s+reports?"
+                r"|presentation)\s*:?\s*\d{1,3}\s?%"
+            ),
+            re.compile(r"(?im)^\W*(?:week|lecture|tutorial|lab|topic)\s+\d+\b"),
+            re.compile(r"(?im)^\W*(?:lecturer|instructor|tutor|course\s+coordinator)\s*:"),
+            re.compile(r"(?im)^\W*(?:exercises?|review\s+questions|self-?check|tutorial\s+questions)\s*$"),
+            re.compile(r"(?i)\bby\s+the\s+end\s+of\s+this\s+(?:course|chapter|lesson|topic|module|unit|session)\b"),
+        ),
+    ),
+    (
+        "company_profile",
+        3,
+        (
+            re.compile(r"(?im)^\W*about\s+us\b"),
+            re.compile(
+                r"(?i)\bour\s+(?:services|clients|mission|vision|products|solutions|partners|history|core\s+values"
+                r"|team|story)\b"
+            ),
+            re.compile(r"(?i)\bwhy\s+choose\s+us\b|\bwhy\s+(?:work\s+with\s+)?us\s*\??\s*$"),
+            re.compile(r"(?im)^\W*contact\s+us\b|\bget\s+in\s+touch\b"),
+            re.compile(r"(?i)\b(?:company|corporate|business)\s+profile\b"),
+            re.compile(
+                r"(?i)\bwe\s+(?:provide|offer|specialise|specialize|specialises|specializes)\b"
+                r"|\bwe\s+are\s+an?\s+(?:leading|trusted|local|digital|professional)\b"
+            ),
+            re.compile(r"(?i)\b(?:established|founded|incorporated)\s+in\s+(?:19|20)\d{2}\b"),
+        ),
+    ),
+    (
+        "event",
+        3,
+        (
+            re.compile(
+                r"(?i)\bregister\s+(?:now|here|today|at|via|before|by|online)\b"
+                r"|\bregistration\s+(?:link|fee|closes|deadline|is\s+open)\b"
+            ),
+            re.compile(r"(?im)^\W*venue\s*:"),
+            re.compile(r"(?im)^\W*time\s*:"),
+            re.compile(
+                r"(?i)\bfree\s+(?:admission|entry)\b|\blimited\s+(?:seats|slots|places)\b|\bseats\s+are\s+limited\b"
+                r"|\bopen\s+to\s+(?:all|the\s+public|public)\b"
+            ),
+            re.compile(r"(?i)\bjoin\s+us\b|\bdon['’]t\s+miss\b|\bsee\s+you\s+there\b"),
+            re.compile(
+                r"(?im)^\W*(?:tentative|programme|program)\s+(?:schedule|programme|program|itinerary)\b"
+                r"|^\W*speakers?\s*:?\s*$"
+            ),
+        ),
+    ),
+    (
+        "long_report",
+        3,
+        (
+            re.compile(r"(?im)^\W*acknowledge?ments?\s*$"),
+            re.compile(r"(?im)^\W*abstract\s*$"),
+            re.compile(r"(?im)^\W*(?:table\s+of\s+contents|contents)\s*$"),
+            re.compile(r"(?im)^\W*list\s+of\s+(?:figures|tables|abbreviations|appendices)\b"),
+            re.compile(r"(?im)^\W*(?:chapter|bab)\s+(?:\d+|[ivx]+)\b"),
+            re.compile(r"(?i)\b(?:figure|fig\.)\s+\d+(?:\.\d+)?\b"),
+            re.compile(r"(?im)^\W*(?:\d+(?:\.\d+)*\.?\s*)?introduction\s*$"),
+            re.compile(
+                r"(?im)^\W*(?:\d+(?:\.\d+)*\.?\s*)?(?:conclusions?|recommendations?"
+                r"|conclusion\s+and\s+recommendations?)\s*$"
+            ),
+            re.compile(
+                r"(?im)^\W*(?:\d+(?:\.\d+)*\.?\s*)?(?:methodology|literature\s+review|findings|discussion"
+                r"|problem\s+statement|bibliography|appendix|appendices)\s*$"
+            ),
+            re.compile(
+                r"(?i)\bin\s+this\s+(?:report|chapter|section|paper|study|proposal)\b"
+                r"|\b(?:this|the)\s+(?:report|study|paper|thesis|dissertation|proposal)\s+(?:presents|describes"
+                r"|discusses|aims|explains|examines|investigates|focuses|covers)\b"
+            ),
+            re.compile(
+                r"(?i)\b(?:industrial\s+training|internship|practicum|final\s+year\s+project|technical|project"
+                r"|lab(?:oratory)?)\s+(?:report|proposal)\b|\blaporan\s+latihan\s+industri\b"
+            ),
+        ),
+    ),
+)
+# Each group needs several of its own cues, so once one is found the file is
+# refused whatever resume words it also has.
+DECISIVE_NON_RESUME_SIGNALS = frozenset(name for name, _cues_needed, _cues in NON_RESUME_DOCUMENT_CUES)
 # Heading words for scanned or photographed resumes, where OCR turns
 # `SUMMARY` into `SOMMARY` or adds noise around `TECHNICAL SKILLS`.
 RESUME_HEADING_KEYWORDS = {
@@ -8448,10 +8613,12 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
     """Decide whether extracted text is a resume before it is analysed.
 
     A resume shows how to contact the person (email, phone or profile link)
-    and resume sections. Letters, certificates, transcripts, job adverts and
-    reports have their own wording; they only pass when they also carry a full
-    resume, such as a cover letter followed by the resume in one PDF. A printed
-    name is not enough on its own: certificates and result slips show one too.
+    and resume sections. Letters, certificates and transcripts have their own
+    wording; they only pass when they also carry a full resume, such as a cover
+    letter followed by the resume in one PDF. Application forms, guides, job
+    adverts, course outlines, company profiles, event posters and reports are
+    refused whatever resume words they carry. A printed name is not enough on
+    its own: certificates and result slips show one too.
     """
 
     source = clean_resume_source_text(resume_text)
@@ -8460,7 +8627,11 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
         line = normalize_text(raw_line)
         if not line:
             continue
-        section = detect_resume_section_heading(line) or detect_loose_resume_heading(line)
+        # A wrapped sentence can leave one word on a line (`projects,`); a
+        # heading never ends with a comma.
+        section = "" if line.endswith((",", ";")) else (
+            detect_resume_section_heading(line) or detect_loose_resume_heading(line)
+        )
         if not section and ":" in line:
             label = line.split(":", 1)[0]
             if len(label.split()) <= 4:
@@ -8469,6 +8640,9 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
             sections.add(section)
 
     non_resume_signals = [name for name, pattern in NON_RESUME_DOCUMENT_SIGNALS if pattern.search(source)]
+    for name, cues_needed, cues in NON_RESUME_DOCUMENT_CUES:
+        if sum(1 for cue in cues if cue.search(source)) >= cues_needed:
+            non_resume_signals.append(name)
     course_rows = sum(1 for line in source.splitlines() if RESUME_COURSE_ROW_PATTERN.match(line.strip()))
     if course_rows >= RESULTS_TABLE_MIN_ROWS:
         non_resume_signals.append("results_table")
@@ -8479,8 +8653,14 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
         or re.search(r"linkedin\s*\.\s*com|github\s*\.\s*com", source, re.I)
     )
     has_identity = has_contact or bool(infer_resume_name_from_text(source))
-    section_count = len(sections)
-    if "results_table" in non_resume_signals:
+    # Personal details, references and languages ("other") appear on forms
+    # too, so only resume sections such as Education or Skills are counted.
+    section_count = len(sections - {"other"})
+    if DECISIVE_NON_RESUME_SIGNALS.intersection(non_resume_signals):
+        # Forms, guides, adverts, course notes and reports carry resume words
+        # but are never resumes.
+        is_resume = False
+    elif "results_table" in non_resume_signals:
         # A transcript or result slip passes only with a whole resume in the same file.
         is_resume = section_count >= 4 and has_contact
     elif section_count >= 4:
