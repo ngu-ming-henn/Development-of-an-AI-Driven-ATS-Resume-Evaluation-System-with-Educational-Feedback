@@ -263,6 +263,9 @@ h1, h2, h3, .font-headline {
 .admin-file-pages { display: grid; gap: .9rem; justify-items: center; }
 .admin-file-pages canvas,
 .admin-file-pages img { display: block; width: 100%; max-width: 46rem; height: auto; border: 1px solid var(--admin-line); border-radius: 10px; background: #fff; box-shadow: 0 10px 26px rgba(22, 35, 56, .08); }
+.admin-draft-note { max-width: 46rem; margin: 0 auto .8rem; color: var(--admin-muted); font-size: .85rem; font-weight: 700; }
+/* The draft is a printed page, so it stays white in dark mode too. */
+.admin-draft-frame { display: block; width: 100%; max-width: 46rem; height: 70vh; height: 70dvh; min-height: 26rem; margin: 0 auto; border: 1px solid var(--admin-line); border-radius: 10px; background: #fff; box-shadow: 0 10px 26px rgba(22, 35, 56, .08); }
 .pill {
   display: inline-flex;
   align-items: center;
@@ -440,6 +443,8 @@ html[data-theme="dark"] .admin-report-empty.is-error{color:#ff7d69}
 html[data-theme="dark"] .admin-file-toolbar p{color:var(--admin-ink)}
 html[data-theme="dark"] .admin-file-toolbar small{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-file-pages canvas,html[data-theme="dark"] .admin-file-pages img{border-color:var(--admin-line);background-image:none;background-color:#1f252c;box-shadow:0 10px 26px rgba(22, 35, 56, .08)}
+html[data-theme="dark"] .admin-draft-note{color:var(--admin-muted)}
+html[data-theme="dark"] .admin-draft-frame{border-color:var(--admin-line);background-image:none;background-color:#fff;box-shadow:0 10px 26px rgba(22, 35, 56, .08)}
 html[data-theme="dark"] .pill.bg-primary-fixed{background-image:none;background-color:#0f241e;color:#7ac7aa}
 html[data-theme="dark"] .pill.bg-surface-container{background-image:none;background-color:#1a1f25;color:var(--admin-muted)}
 html[data-theme="dark"] .modal-backdrop{background-image:none;background-color:rgba(15, 23, 42, 0.58)}
@@ -691,10 +696,12 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
     <div class="admin-report-tabs" role="tablist" aria-label="Report views">
       <button id="reportTabSummary" type="button" role="tab" aria-selected="true" aria-controls="reportPanelSummary" data-report-tab="summary">Report</button>
       <button id="reportTabFile" type="button" role="tab" aria-selected="false" aria-controls="reportPanelFile" data-report-tab="file" tabindex="-1">Original file</button>
+      <button id="reportTabDraft" type="button" role="tab" aria-selected="false" aria-controls="reportPanelDraft" data-report-tab="draft" tabindex="-1">Generated draft</button>
     </div>
     <div class="admin-report-body">
       <div id="reportPanelSummary" role="tabpanel" aria-labelledby="reportTabSummary" tabindex="0"></div>
       <div id="reportPanelFile" role="tabpanel" aria-labelledby="reportTabFile" tabindex="0" hidden></div>
+      <div id="reportPanelDraft" role="tabpanel" aria-labelledby="reportTabDraft" tabindex="0" hidden></div>
     </div>
   </section>
 </div>
@@ -831,6 +838,7 @@ const reportModalTitle = document.getElementById("reportModalTitle");
 const reportModalMeta = document.getElementById("reportModalMeta");
 const reportPanelSummary = document.getElementById("reportPanelSummary");
 const reportPanelFile = document.getElementById("reportPanelFile");
+const reportPanelDraft = document.getElementById("reportPanelDraft");
 const closeReportModalBtn = document.getElementById("closeReportModalBtn");
 const reportTabs = Array.from(document.querySelectorAll("[data-report-tab]"));
 const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1490,8 +1498,12 @@ function setReportTab(name) {
   });
   reportPanelSummary.hidden = name !== "summary";
   reportPanelFile.hidden = name !== "file";
+  reportPanelDraft.hidden = name !== "draft";
   if (name === "file") {
     loadReportFile();
+  }
+  if (name === "draft") {
+    loadReportDraft();
   }
 }
 
@@ -1502,6 +1514,8 @@ function releaseReportFile() {
   }
   reportPanelFile.innerHTML = "";
   delete reportPanelFile.dataset.loaded;
+  reportPanelDraft.innerHTML = "";
+  delete reportPanelDraft.dataset.loaded;
 }
 
 async function openReport(analysisId) {
@@ -1531,6 +1545,9 @@ async function openReport(analysisId) {
     renderReportSummary(report);
     if (!reportPanelFile.hidden) {
       loadReportFile();
+    }
+    if (!reportPanelDraft.hidden) {
+      loadReportDraft();
     }
   } catch (error) {
     if (requestId === reportRequestId) {
@@ -1668,6 +1685,44 @@ async function loadReportFile() {
     const pages = document.getElementById("reportFilePages");
     if (requestId === reportRequestId && pages) {
       pages.innerHTML = `<p class="admin-report-empty is-error">${escapeHtml(error.message || "Could not load the resume file.")}</p>`;
+    }
+  }
+}
+
+// The draft is built on the server the same way as on the user's report page.
+async function loadReportDraft() {
+  if (!activeReport) {
+    reportPanelDraft.innerHTML = reportEmpty("Loading report...");
+    return;
+  }
+  if (reportPanelDraft.dataset.loaded) {
+    return;
+  }
+  reportPanelDraft.dataset.loaded = "true";
+  const requestId = reportRequestId;
+  reportPanelDraft.innerHTML = reportEmpty("Building the draft...");
+  try {
+    const draft = await fetchAdminJson(`/admin/analyses/${encodeURIComponent(activeReport.analysis_id)}/generated-resume`);
+    if (!draft || requestId !== reportRequestId) {
+      return;
+    }
+    const note = draft.example_only
+      ? "Example only: this report gets a fictional example draft."
+      : draft.built_from_excerpt
+        ? "Only a short excerpt was saved, so this draft is incomplete."
+        : "The same draft the user gets from this report.";
+    reportPanelDraft.innerHTML = `<p class="admin-draft-note">${escapeHtml(note)}</p>`;
+    const frame = document.createElement("iframe");
+    frame.className = "admin-draft-frame";
+    frame.title = "Generated resume draft";
+    // No scripts or same-origin access: the page only shows the draft.
+    frame.setAttribute("sandbox", "");
+    frame.srcdoc = draft.html || "";
+    reportPanelDraft.appendChild(frame);
+  } catch (error) {
+    if (requestId === reportRequestId) {
+      delete reportPanelDraft.dataset.loaded;
+      reportPanelDraft.innerHTML = `<p class="admin-report-empty is-error">${escapeHtml(error.message || "Could not build the draft.")}</p>`;
     }
   }
 }
