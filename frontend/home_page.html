@@ -336,6 +336,8 @@
         .career-button-text:hover { border-color: var(--career-teal); background: #fff; box-shadow: 0 10px 25px rgba(22,35,56,.07); transform: translateY(-2px); }
         .career-upload-hint { max-width: 520px; min-height: 2.1em; margin: 15px 0 0; color: var(--career-muted); font-size: 13px; line-height: 1.5; }
         .career-upload-hint.text-error { color: #b42336; }
+        /* Empty lines (signed in, no role chosen yet) take no space. */
+        .career-upload-hint:empty, #selectedRoleText:empty { display: none; }
         .career-proof-list { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 22px 0 0; margin: 32px 0 0; border-top: 1px solid var(--career-line); list-style: none; }
         .career-proof-list li { display: inline-flex; align-items: center; gap: 5px; color: #496073; font-size: 12px; font-weight: 700; }
         .career-proof-check { color: var(--career-teal); font-size: 15px; line-height: 1; font-weight: 900; }
@@ -740,7 +742,7 @@
         .career-templates-head { max-width: 720px; }
         .career-templates-intro { max-width: 560px; margin: 22px 0 0; color: var(--career-muted); font-size: 16px; line-height: 1.7; }
         .career-templates-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 36px 0 28px; }
-        .career-templates-tabs button { min-height: 38px; padding: 7px 15px; border: 1px solid #cfe2f5; border-radius: 999px; background: #fff; color: #31506b; font-size: 13px; font-weight: 750; white-space: nowrap; cursor: pointer; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+        .career-templates-tabs button { position: relative; overflow: hidden; min-height: 38px; padding: 7px 15px; border: 1px solid #cfe2f5; border-radius: 999px; background: #fff; color: #31506b; font-size: 13px; font-weight: 750; white-space: nowrap; cursor: pointer; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
         .career-templates-tabs button:hover { border-color: #9bc9f2; background: #f3f9ff; }
         .career-templates-tabs button[aria-selected="true"] { border-color: var(--career-teal-deep); background: var(--career-teal-deep); color: #fff; }
         .career-templates-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
@@ -774,6 +776,29 @@
         .career-template-download { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 11px; background: var(--career-teal-deep); color: #fff; font-size: 13px; font-weight: 800; text-decoration: none; box-shadow: 0 8px 18px rgba(0,85,170,.18); }
         .career-template-download:hover { background: #0055aa; }
         .career-template-download svg { width: 16px; height: 16px; }
+        /* Live templates: the three pages rise in, each writes itself line by
+           line and a scan line reads it. While the section is on screen the
+           fields change on their own (the bar in the chosen field is the timer);
+           hovering pauses it, and a tap, click or key hands control back. */
+        .career-templates-tabs button::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+        .career-templates-section.is-auto .career-templates-tabs button[aria-selected="true"]::after { opacity: .85; animation: careerTemplateTimer 7s linear forwards; }
+        .career-templates-section.is-auto:hover .career-templates-tabs button[aria-selected="true"]::after,
+        .career-templates-section.is-auto:focus-within .career-templates-tabs button[aria-selected="true"]::after { animation-play-state: paused; }
+        .career-templates-grid.is-waiting .career-template-card { opacity: 0; }
+        .career-templates-grid.is-entering .career-template-card { animation: careerTemplateCardIn .62s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--card-index, 0) * 120ms); }
+        .career-templates-grid.is-entering .career-template-paper > p { animation: careerTemplateLineIn .4s ease-out both; animation-delay: calc(var(--card-index, 0) * 120ms + 220ms + var(--line-index, 0) * 16ms); }
+        .career-template-frame::after { content: ""; position: absolute; inset: 0 0 auto; height: 22%; background: linear-gradient(180deg, rgba(0,102,204,0), rgba(0,102,204,.12) 72%, rgba(0,102,204,.5)); opacity: 0; transform: translateY(-100%); pointer-events: none; }
+        .career-templates-grid.is-entering .career-template-frame::after { animation: careerTemplateScan 1.3s cubic-bezier(.45,0,.4,1) both; animation-delay: calc(var(--card-index, 0) * 120ms + 1.05s); }
+        .career-template-download:hover svg { animation: careerTemplateNudge .9s ease-in-out infinite; }
+        @media (hover: hover) {
+            .career-template-frame { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease, border-color .3s ease; }
+            .career-template-card:hover .career-template-frame { transform: translateY(-6px); border-color: #9bc9f2; box-shadow: 0 26px 46px rgba(22,48,77,.16); }
+        }
+        @keyframes careerTemplateTimer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        @keyframes careerTemplateCardIn { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
+        @keyframes careerTemplateLineIn { from { opacity: 0; transform: translate3d(-12px, 0, 0); } to { opacity: 1; transform: none; } }
+        @keyframes careerTemplateScan { 0% { opacity: 0; transform: translateY(-100%); } 12%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(455%); } }
+        @keyframes careerTemplateNudge { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
         /* Phones: the fields and the three templates scroll sideways. */
         @media (max-width: 700px) {
             .career-templates-intro { font-size: 15px; }
@@ -1065,6 +1090,10 @@
             .career-flow-tile:hover, .career-flow-toggle:hover { transform: none; }
             .career-tour-card *, .career-tour-caret, .career-tour-dots button span::after { animation: none !important; }
             .career-proof-check::after, .career-proof-list li::after { animation: none !important; }
+            .career-templates-grid.is-waiting .career-template-card { opacity: 1; }
+            .career-templates-grid .career-template-card, .career-templates-grid .career-template-paper > p, .career-template-frame::after, .career-template-download svg, .career-templates-tabs button::after { animation: none !important; }
+            .career-template-frame, .career-templates-tabs button { transition: none; }
+            .career-template-card:hover .career-template-frame { transform: none; }
         }
         @media (max-width: 380px) {
             .career-brand { gap: 6px; }
@@ -1351,6 +1380,11 @@ html[data-theme="dark"] .career-template-meta strong{color:var(--career-ink)}
 html[data-theme="dark"] .career-template-meta small{color:var(--career-muted)}
 html[data-theme="dark"] .career-template-download{background-image:none;background-color:var(--career-teal-deep);color:#fff;box-shadow:0 8px 18px rgba(0,85,170,.18)}
 html[data-theme="dark"] .career-template-download:hover{background-image:none;background-color:#0055aa}
+html[data-theme="dark"] .career-templates-tabs button::after{background-image:none;background-color:currentColor}
+html[data-theme="dark"] .career-template-frame::after{background-image:linear-gradient(180deg, rgba(0,102,204,0), rgba(0,102,204,.12) 72%, rgba(0,102,204,.5));background-color:transparent}
+@media (hover: hover){
+html[data-theme="dark"] .career-template-card:hover .career-template-frame{border-color:#9bc9f2;box-shadow:0 26px 46px rgba(22,48,77,.16)}
+}
 html[data-theme="dark"] .career-footer{background-image:none;background-color:#122b3b;color:#fff}
 html[data-theme="dark"] .career-footer-lockup{color:#fff}
 html[data-theme="dark"] .career-footer-mark{border-color:rgba(179,234,242,.3);background-image:none;background-color:var(--career-teal)}
@@ -1901,7 +1935,7 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
 </div>
 </div>
 </div>
-<p class="text-xs text-on-surface-variant mt-3" id="selectedRoleText">Type a role or choose a popular market role. You can also skip this and let the system infer from your resume.</p>
+<p class="text-xs text-on-surface-variant mt-3" id="selectedRoleText"></p>
 </section>
 
 <input id="jobDescriptionInput" type="hidden" value="">
@@ -1942,9 +1976,6 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
 <li>Add a resume with readable text for the clearest analysis.</li>
 <li>Review evidence and improvements in your report.</li>
 </ol>
-<div class="mt-5 pt-4 border-t border-outline-variant/60">
-<p class="text-xs">Your account is required to analyze and save a resume. Only upload information you have permission to share.</p>
-</div>
 </aside>
 </div>
 
@@ -2391,11 +2422,9 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
     document.querySelectorAll("[data-admin-link]").forEach((link) => {
       link.classList.toggle("hidden", !(currentUser && currentUser.is_admin));
     });
-    if (uploadHint && currentUser) {
-      uploadHint.textContent = "Signed in as " + (currentUser.full_name || "your account") + ". You can now check your resume.";
-      uploadHint.className = "career-upload-hint";
-    } else if (uploadHint) {
-      uploadHint.textContent = "Sign in to securely analyze and save your resume. PDF, PNG, JPG, and JPEG are supported.";
+    if (uploadHint) {
+      // Signed-in visitors need no line here; the account button shows who is signed in.
+      uploadHint.textContent = currentUser ? "" : "Sign in to securely analyze and save your resume. PDF, PNG, JPG, and JPEG are supported.";
       uploadHint.className = "career-upload-hint";
     }
     updateLatestReportReturn();
@@ -3259,7 +3288,7 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
     }
     updateClearRoleButton();
     if (selectedRoleText) {
-      selectedRoleText.textContent = "Type a role or choose a popular market role. You can also skip this and let the system infer from your resume.";
+      selectedRoleText.textContent = "";
     }
     if (isRolePickerOpen) {
       renderRoleSuggestions();
@@ -3277,7 +3306,7 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
       const exactRole = databaseRoles.find((role) => getDatabaseRoleName(role).toLowerCase() === typedRole.toLowerCase());
       selectedRoleText.textContent = typedRole
         ? (exactRole ? "Selected database role: " : "Custom target role: ") + typedRole
-        : "Type a role or choose a popular market role.";
+        : "";
     }
     scheduleCustomRoleLookup();
     refreshStartButtonState();
@@ -3419,7 +3448,7 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
     resumeCheckController = null;
     resumeCheckState = state;
     if (state === "refused") {
-      showSelectedResumeStatus(message || "This file does not look like a resume. Please upload your correct resume with your name, contact details and sections such as Education and Skills.", "error");
+      showSelectedResumeStatus(message || "This file does not look like a resume. Please upload your correct resume.", "error");
     } else {
       showSelectedResumeStatus("Ready to analyze: " + selectedPdfFileName, "ready");
     }
@@ -4832,9 +4861,11 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
       const paper = document.createElement("div");
       paper.className = "career-template-paper";
       paper.dataset.style = template.style;
-      template.lines.forEach(([kind, value, right]) => {
+      template.lines.forEach(([kind, value, right], index) => {
         const line = document.createElement("p");
         line.className = "tpl-" + kind;
+        // Lines write in from the top; the long tail of a page shares the last delay.
+        line.style.setProperty("--line-index", String(Math.min(index, 50)));
         if (kind === "entry") {
           const main = document.createElement("b");
           main.textContent = value;
@@ -4852,9 +4883,10 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
       return paper;
     }
 
-    function buildCard(template) {
+    function buildCard(template, index) {
       const card = document.createElement("article");
       card.className = "career-template-card";
+      card.style.setProperty("--card-index", String(index || 0));
       const frame = document.createElement("div");
       frame.className = "career-template-frame";
       frame.setAttribute("aria-hidden", "true");
@@ -4949,6 +4981,58 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
     } else {
       loadTemplates();
     }
+
+    // Motion: the cards wait until they are seen, then play their entrance
+    // (new cards replay it on every field change). The fields then change on
+    // their own until the visitor taps, clicks or types in the section.
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!("IntersectionObserver" in window) || reduceMotion.matches) return;
+    let autoStopped = false;
+
+    function stopAutoPlay() {
+      autoStopped = true;
+      section.classList.remove("is-auto");
+    }
+
+    function keepTabInView(button) {
+      const strip = tabs.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      if (box.left < strip.left || box.right > strip.right) {
+        tabs.scrollBy({ left: box.left - strip.left - 16, behavior: "smooth" });
+      }
+    }
+
+    // The timer bar under the chosen field is a CSS animation; when it ends the next field shows.
+    tabs.addEventListener("animationend", (event) => {
+      if (event.animationName !== "careerTemplateTimer" || !catalogue || !section.classList.contains("is-auto")) return;
+      const buttons = Array.from(tabs.querySelectorAll("button"));
+      const current = buttons.findIndex((button) => button.getAttribute("aria-selected") === "true");
+      const next = buttons[(current + 1) % buttons.length];
+      if (!next || next === buttons[current]) return;
+      showField(next.dataset.field);
+      keepTabInView(next);
+    });
+
+    grid.classList.add("is-waiting");
+    const entranceObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      entranceObserver.disconnect();
+      grid.classList.remove("is-waiting");
+      grid.classList.add("is-entering");
+    }, { threshold: 0.15 });
+    entranceObserver.observe(grid);
+    const autoObserver = new IntersectionObserver((entries) => {
+      const onScreen = entries.some((entry) => entry.isIntersecting);
+      section.classList.toggle("is-auto", onScreen && !autoStopped);
+    }, { threshold: 0.35 });
+    autoObserver.observe(grid);
+    ["pointerdown", "keydown"].forEach((type) => section.addEventListener(type, stopAutoPlay, { passive: true }));
+    reduceMotion.addEventListener("change", (event) => {
+      if (!event.matches) return;
+      stopAutoPlay();
+      autoObserver.disconnect();
+      grid.classList.remove("is-waiting", "is-entering");
+    });
   })();
 
   const sectionNav = document.querySelector(".career-nav");
