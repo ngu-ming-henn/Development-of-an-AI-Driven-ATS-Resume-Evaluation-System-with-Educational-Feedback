@@ -85,12 +85,12 @@ class ReportShapeTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(f'"{label}": "{malay}"', COMMON)
 
-    def test_edits_and_plan_are_numbered_timelines(self):
+    def test_edits_are_a_numbered_timeline(self):
         quick = function_source("renderQuickActions")
         self.assertIn('<span class="quick-edit-number" aria-hidden="true">\' + (index + 1) + \'</span>', quick)
         self.assertNotIn("/ EDIT", quick)
-        self.assertIn(".report-quick-list article:not(:last-child)::before, .priority-action-grid > .priority-action:not(:last-child)::before", REPORT)
-        self.assertIn(".report-quick-list, #priorityActionList.priority-action-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }", REPORT)
+        self.assertIn('.report-quick-list article:not(:last-child)::before { content: "";', REPORT)
+        self.assertIn(".report-quick-list { grid-template-columns: minmax(0, 1fr); gap: 0; }", REPORT)
 
     def test_top_roles_are_a_ranked_bar_chart(self):
         roles = REPORT.split("function renderTopRoleMatches", 1)[1].split("\n    function ", 1)[0]

@@ -8,10 +8,10 @@
   (the downloaded report still has it).
 - The progress bar is filled in green from the left up to the shared score, with
   the change in a deeper green (gained) or red (lost).
-- "Your next 3 edits" and the Priority Improvement Plan no longer repeat each
-  other: the plan lists only the edits after the first three, without the small
-  type label, badge or "Resume Generator Strategy" label, and the top link says
-  how many more edits there are.
+- Every edit sits in one numbered list under "Start here" (8 Dec, second
+  markup): the heading counts them ("Your next 4 edits", "Your next edit"), a
+  result with nothing to fix says well done, and the separate Priority
+  Improvement Plan, its keyword card and the Improve tab are gone.
 
 The checks read the page source.
 """
@@ -73,46 +73,58 @@ class ProgressBarColourTests(unittest.TestCase):
         self.assertIn('html[data-theme="dark"] .progress-track-change { background-color: #35b97c; }', tweaks)
 
 
-class EditsAreNotRepeatedTests(unittest.TestCase):
-    def test_top_edits_and_plan_share_one_list(self):
-        self.assertIn("const QUICK_EDIT_COUNT = 3;", REPORT)
+class EditsAreOneListTests(unittest.TestCase):
+    def test_every_edit_is_in_one_numbered_list(self):
+        self.assertIn("const MAX_EDITS = 5;", REPORT)
         shared = function_source("getPriorityActions")
         self.assertIn("item && (item.action || item.title || item.detail)", shared)
+        self.assertIn(".slice(0, MAX_EDITS)", shared)
         quick = function_source("renderQuickActions")
         self.assertIn("const actions = getPriorityActions(recommendationModule);", quick)
-        self.assertIn("actions.slice(0, QUICK_EDIT_COUNT)", quick)
-        plan = function_source("renderRecommendationPlan")
-        self.assertIn("priorityActions.slice(QUICK_EDIT_COUNT)", plan)
-        # Older results without priority actions keep their full fallback list.
-        self.assertIn(": buildFallbackRecommendationActions(context);", plan)
-        self.assertIn("actionList.hidden = !actions.length;", plan)
+        self.assertIn("const quickActions = actions.map((item) => ({", quick)
+        self.assertNotIn("QUICK_EDIT_COUNT", REPORT)
+        # Results saved before the edit list existed build up to five from the
+        # missing words and failed ATS checks.
+        self.assertIn("if (!Array.isArray(recommendationModule && recommendationModule.priority_actions)) {", quick)
+        self.assertIn("quickActions.length >= MAX_EDITS", quick)
 
-    def test_top_link_counts_the_remaining_edits(self):
-        self.assertIn('<a id="quickMoreLink" href="#improve" hidden>', REPORT)
+    def test_heading_counts_the_edits(self):
         quick = function_source("renderQuickActions")
-        self.assertIn('"See 1 more edit" : "See " + moreCount + " more edits"', quick)
-        self.assertIn("moreLink.hidden = actions.length > 0 && !moreCount;", quick)
-        self.assertIn("[/^See (\\d+) more edits?$/, (match) => `Lihat ${match[1]} suntingan lagi`]", COMMON)
+        self.assertIn('heading.textContent = quickActions.length === 1 ? "Your next edit" : "Your next " + quickActions.length + " edits";', quick)
+        self.assertIn('<h2 id="quickActionsTitle">Your next edits</h2></div><button', REPORT)
+        self.assertIn("[/^Your next (\\d+) edits$/, (match) => `${match[1]} suntingan seterusnya`]", COMMON)
+        self.assertIn('"Your next edit": "Suntingan seterusnya"', COMMON)
 
-    def test_plan_has_less_small_text(self):
-        plan = function_source("renderRecommendationPlan")
-        self.assertNotIn("<small>", plan)
-        self.assertNotIn("item.category", plan)
+    def test_nothing_to_fix_says_well_done(self):
+        quick = function_source("renderQuickActions")
+        self.assertIn('if (heading) heading.textContent = "Great work! Nothing to fix.";', quick)
+        self.assertIn("This check found no edits for this role. Keep adding new projects and results.", quick)
+        self.assertIn('syncCollapseToggle("quickActionList", false);', quick)
+        self.assertNotIn("This analysis did not return prioritized edits.", REPORT)
+        self.assertIn(".report-quick-list .quick-done-mark { display: grid;", REPORT)
+        for english, malay in (
+            ("Great work! Nothing to fix.", "Syabas! Tiada apa perlu dibaiki."),
+            ("This check found no edits for this role. Keep adding new projects and results.",
+             "Semakan ini tidak menemui suntingan untuk peranan ini. Teruskan menambah projek dan hasil baharu."),
+        ):
+            with self.subTest(english=english):
+                self.assertIn(f'"{english}": "{malay}"', COMMON)
+
+    def test_separate_plan_keyword_card_and_improve_tab_are_gone(self):
+        for removed in ('id="improve"', 'href="#improve"', "priorityActionList", "resumeStrategyCard", "quickMoreLink",
+                        "renderRecommendationPlan", "renderKeywordPills", "priority-action", "report-strategy",
+                        "Keywords for your next draft", "Read the full improvement plan"):
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, REPORT)
+        self.assertIn('<a href="#overview">Overview</a><a href="#job-match">Job match</a><a href="#ats-checks">ATS checks</a><a href="#resume-draft">Resume draft</a>', REPORT)
+        self.assertNotIn("See (\\d+) more edits", COMMON)
+        # The keyword edit still lists the words it means when opened.
+        self.assertIn('<ul class="quick-keywords">', function_source("renderQuickActions"))
+        # The downloaded report keeps its full plan.
+        self.assertIn("Priority improvement plan", REPORT)
         self.assertNotIn("recommendationPlanBadge", REPORT)
-        self.assertNotIn("Ready for user action", REPORT)
         self.assertNotIn(">Resume Generator Strategy<", REPORT)
-        self.assertNotIn(".priority-action-title small", REPORT)
-        # An opened row shows one line (what to do), like the top edits.
-        self.assertIn("escapeHtml(item.action || item.detail || ", plan)
-        # Only edit 1 at the top is filled; the plan continues from edit 4.
-        self.assertNotIn(".priority-action:first-child .priority-action-number", REPORT)
-
-    def test_empty_keyword_groups_are_hidden(self):
-        pills = function_source("renderKeywordPills")
-        self.assertIn("container.parentElement.hidden = !cleanItems.length;", pills)
         self.assertNotIn("No priority keyword gaps.", REPORT)
-        plan = function_source("renderRecommendationPlan")
-        self.assertIn("strategyCard.hidden = !hasKeywordTargets && !hasEvidence;", plan)
 
 
 if __name__ == "__main__":
