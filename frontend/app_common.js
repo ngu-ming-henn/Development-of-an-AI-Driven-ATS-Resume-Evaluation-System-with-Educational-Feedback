@@ -1012,6 +1012,7 @@
     [/^Open profile for (.+)$/, (match) => `Buka profil untuk ${match[1]}`],
     [/^Signed in as (.+)\. You can now check your resume\.$/, (match) => `Log masuk sebagai ${match[1]}. Anda kini boleh menyemak resume.`],
     [/^Compared with (.+)\. Start with the suggested edits below\.$/, (match) => `Dibandingkan dengan ${match[1]}. Mulakan dengan suntingan yang dicadangkan di bawah.`],
+    [/^See (\d+) more edits?$/, (match) => `Lihat ${match[1]} suntingan lagi`],
     [/^The evidence for (.+) needs human review\. Use the findings below as guidance for your next edit\.$/, (match) => `Bukti untuk ${match[1]} memerlukan semakan manusia. Gunakan dapatan di bawah sebagai panduan untuk suntingan seterusnya.`],
     [/^Top detected role: (.+)\.$/, (match) => `Peranan teratas dikesan: ${match[1]}.`],
     [/^Compared role: (.+)\.$/, (match) => `Peranan perbandingan: ${match[1]}.`],
