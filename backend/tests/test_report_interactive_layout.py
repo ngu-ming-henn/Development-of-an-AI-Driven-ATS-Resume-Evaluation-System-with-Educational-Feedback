@@ -59,10 +59,12 @@ class FoldingSectionsTests(unittest.TestCase):
             self.assertIn(f'id="{element_id}"', PAGE)
         self.assertIn('<details class="report-summary-more report-collapse-item">', PAGE)
 
-    def test_strategy_card_does_not_repeat_the_role(self):
-        self.assertNotIn("resumeStrategyRole", PAGE)
-        self.assertNotIn("resumeStrategySummary", PAGE)
-        self.assertIn("Keywords for your next draft", PAGE)
+    def test_keyword_card_is_gone_and_the_keyword_edit_lists_its_words(self):
+        # The card repeated the words shown in the keyword edit, the role rows
+        # and the overview, so it went with the separate improvement plan.
+        self.assertNotIn("resumeStrategy", PAGE)
+        self.assertNotIn("Keywords for your next draft", PAGE)
+        self.assertIn('<ul class="quick-keywords">', PAGE)
 
     def test_ats_method_sits_behind_an_info_fold(self):
         self.assertRegex(PAGE, r'<details class="ats-how[^"]*">\s*<summary>.*How this affects your score')
@@ -107,7 +109,6 @@ class TranslationTests(unittest.TestCase):
             "How the score is worked out",
             "How this affects your score",
             "Low risk",
-            "Keywords for your next draft",
             "Counted as met. Write the skill words too, because ATS filters match exact words.",
         ):
             with self.subTest(label=label):

@@ -484,7 +484,7 @@ class FrontendWiringTests(unittest.TestCase):
         self.assertIn("buildReportRelatedSkillsSection(report.semanticMatches)", page)
         self.assertIn("semanticMatches: Array.isArray(jobAnalysis.semantic_matches)", page)
         self.assertIn('progress: result.progress && typeof result.progress === "object"', page)
-        # Keyword edits in "Your next 3 edits" list the words that "add them" refers to.
+        # Keyword edits in "Your next edits" list the words that "add them" refers to.
         self.assertIn('const keywordCategories = new Set(["keyword_gap", "ats_wording"]);', page)
         self.assertIn('<ul class="quick-keywords">', page)
 
