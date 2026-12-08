@@ -29,11 +29,14 @@ def function_source(name: str) -> str:
 
 
 class HeroAndProgressTextTests(unittest.TestCase):
-    def test_hero_line_is_only_the_review_warning(self):
+    def test_hero_has_no_line_under_the_title(self):
+        # 8 Dec (second batch): the human-review sentence went too; the result is
+        # still labelled REVIEW REQUIRED in the role badge and headline.
         self.assertNotIn("Start with the suggested edits below.", REPORT)
-        self.assertIn('<p class="report-hero-copy" id="reportSummaryRole" hidden></p>', REPORT)
-        self.assertIn('setOptionalText("reportSummaryRole", humanReviewRequired', REPORT)
-        self.assertIn("needs human review. Use the findings below as guidance for your next edit.", REPORT)
+        self.assertNotIn('id="reportSummaryRole"', REPORT)
+        self.assertNotIn("needs human review. Use the findings below", REPORT)
+        self.assertIn('setText("roleDecisionBadge", "REVIEW REQUIRED · NOT MATCH");', REPORT)
+        self.assertIn('setText("recommendedRoleScoreDisplay", "Human review required before choosing a target role.");', REPORT)
 
     def test_progress_has_no_meta_summary_or_component_lines(self):
         progress = function_source("renderProgress")

@@ -1901,6 +1901,7 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
         <button id="openResearchCreditsBtn" type="button">Research credits</button>
         <button id="openPrivacyPolicyBtn" type="button">Privacy policy</button>
         <button id="openTermsOfServiceBtn" type="button">Terms of service</button>
+        <a href="/resume-template.docx" data-resume-template-link download>Resume template (Word)</a>
       </div>
     </div>
   </div>
@@ -3443,6 +3444,10 @@ html[data-theme="dark"] .career-proof-list li,html[data-theme="dark"] .career-pr
   if (openTermsOfServiceBtn) {
     openTermsOfServiceBtn.addEventListener("click", () => openModal(termsOfServiceModal));
   }
+  // The template is built by the API, which can be on another host than this page.
+  document.querySelectorAll("[data-resume-template-link]").forEach((link) => {
+    link.href = API_BASE_URL + "/resume-template.docx";
+  });
   if (termsOfServiceModalBackdrop) {
     termsOfServiceModalBackdrop.addEventListener("click", () => closeModal(termsOfServiceModal));
   }

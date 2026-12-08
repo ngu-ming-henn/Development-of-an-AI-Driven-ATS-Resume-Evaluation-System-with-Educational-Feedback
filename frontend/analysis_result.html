@@ -248,7 +248,6 @@
         .report-tabs a[aria-current="location"], .report-tabs a[aria-current="location"]:hover { background: #e5f2ff; color: #0065c5; box-shadow: inset 0 -2px 0 #0877de; }
         .report-section { scroll-margin-top: 9.5rem; }
         .report-section-title { margin-bottom: 1rem; font-size: clamp(1.5rem,2.8vw,2rem); font-weight: 800; letter-spacing: -.035em; }
-        .report-sample-banner { margin-bottom: 1rem; padding: .85rem 1rem; border: 1px solid #d8e8ee; border-radius: 10px; background: #ecf6f9; color: #11546d; font-size: .88rem; line-height: 1.5; }
         .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high) { border: 1px solid var(--studio-border); box-shadow: 0 12px 36px rgba(22,35,56,.04); }
         .report-shell .evidence-ring { background: conic-gradient(var(--studio-teal) calc(var(--score) * 1%), #e0e7ef 0); }
         .report-shell .evidence-ring span { color: var(--studio-ink); }
@@ -376,7 +375,6 @@
         .report-tabs a { transition: background-color .18s ease, color .18s ease; }
         .report-section { margin-bottom: 4rem; }
         .report-section-title { max-width: 25ch; margin-bottom: 1.8rem; font-size: clamp(1.9rem,3.2vw,2.75rem); line-height: 1.15; }
-        .report-sample-banner { margin-bottom: 1.25rem; border-color: #b8dfff; background: #eaf5ff; color: #16466f; }
         .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high) { box-shadow: none; }
         .report-shell #overview > .grid > div:first-child > div:first-child,
         .report-shell #job-match > div,
@@ -829,11 +827,9 @@
             .quick-edit-details[open] .quick-edit-body, .related-skill[open] .related-skill-ask, .ats-issue-details[open] .ats-issue-text, .ats-how[open] p, .report-summary-more[open] > :not(summary) { animation: none; }
         }
         /* Fewer boxes: each block gets a shape that fits what it shows instead of a
-           card inside a card - a striped sample ribbon, a score track and two
-           plain lists for progress, numbered timelines for the edits and the
-           plan, a ranked bar chart for the Top 3 roles and a one-line role route. */
-        .report-sample-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0 0 .5rem; padding: 0; border: 0; border-radius: 0; background: none; color: #16466f; font-size: .86rem; line-height: 1.45; }
-        .report-sample-banner strong { flex: none; padding: .3rem .75rem; border-radius: 999px; background: #0b5cad; color: #fff; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+           card inside a card - a score track and two plain lists for progress,
+           numbered timelines for the edits and the plan, a ranked bar chart for
+           the Top 3 roles and a one-line role route. */
         /* Progress: a 0-100 bar filled in green from the left up to the score
            both checks share, then the change in a stronger colour - deeper
            green for points gained, red for points lost - so the bar reads like
@@ -846,6 +842,14 @@
         .progress-track-change { left: var(--kept); width: var(--change); background: #1f9560; animation-delay: .95s; }
         .progress-track-change[data-trend="declined"] { background: #d9534f; }
         .progress-track-change[data-trend="unchanged"] { display: none; }
+        /* The bar takes the colour of the new score: green from 60, amber 30-59 and
+           red under 30 (the report's "Low readiness" band). A gain is the deeper
+           shade; a loss is striped so it still shows on a red bar. */
+        .progress-track[data-level="fair"] .progress-track-kept { background: #f5c451; }
+        .progress-track[data-level="fair"] .progress-track-change { background: #df8a00; }
+        .progress-track[data-level="low"] .progress-track-kept { background: #f19a96; }
+        .progress-track[data-level="low"] .progress-track-change { background: #d9534f; }
+        .progress-track[data-level] .progress-track-change[data-trend="declined"] { background: repeating-linear-gradient(135deg, #d9534f 0 3px, #f6cfcd 3px 7px); }
         .progress-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 2.5rem; margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px dashed #cfe0ef; }
         .progress-ledger-title { display: flex; align-items: center; gap: .5rem; margin: 0 0 .7rem; color: var(--studio-ink); font-size: .95rem; font-weight: 800; }
         .progress-ledger-title::before { content: ""; flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: #2fa874; }
@@ -1058,7 +1062,6 @@ html[data-theme="dark"] .report-tabs a:focus-visible{background-image:none;backg
 html[data-theme="dark"] .report-tabs a:hover{background-image:none;background-color:#1a1e25;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 }
 html[data-theme="dark"] .report-tabs a[aria-current="location"],html[data-theme="dark"] .report-tabs a[aria-current="location"]:hover{background-image:none;background-color:#13202d;color:#5eb1ff;box-shadow:inset 0 -2px 0 #0877de}
-html[data-theme="dark"] .report-sample-banner{border-color:#2d3f45;background-image:none;background-color:#181d23;color:#88c6e3}
 html[data-theme="dark"] .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high){border-color:var(--studio-border);box-shadow:0 12px 36px rgba(22,35,56,.04)}
 html[data-theme="dark"] .report-shell .evidence-ring{background-image:conic-gradient(var(--studio-teal) calc(var(--score) * 1%), #222830 0);background-color:transparent}
 html[data-theme="dark"] .report-shell .evidence-ring span{color:var(--studio-ink)}
@@ -1084,7 +1087,6 @@ html[data-theme="dark"] .report-quick{border-color:#2f3b47;background-image:none
 html[data-theme="dark"] .report-quick-list article{border-color:#2f3d49;background-image:none;background-color:#14191f}
 html[data-theme="dark"] .quick-keywords li{background-image:none;background-color:#16202b;color:#a1ccf5}
 html[data-theme="dark"] .report-tabs{box-shadow:none}
-html[data-theme="dark"] .report-sample-banner{border-color:#264157;background-image:none;background-color:#111e2a;color:#94c6f6}
 html[data-theme="dark"] .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high){box-shadow:none}
 html[data-theme="dark"] .report-shell #overview > .grid > div:first-child > div:first-child,html[data-theme="dark"] .report-shell #job-match > div,html[data-theme="dark"] .report-shell #ats-checks > div{border-color:var(--studio-border);background-image:none;background-color:#1f252c}
 html[data-theme="dark"] .report-shell #overview > .grid > div:first-child > .grid article{border-color:var(--studio-border);background-image:none;background-color:#14191f;box-shadow:none}
@@ -1235,12 +1237,15 @@ html[data-theme="dark"] .evidence-tile:focus-visible{outline-color:rgba(8,127,23
 html[data-theme="dark"] .evidence-tile-detail{border-color:var(--studio-border);background-image:none;background-color:#14191f;color:var(--studio-muted)}
 html[data-theme="dark"] .evidence-tile-detail strong{color:var(--studio-ink)}
 }
-html[data-theme="dark"] .report-sample-banner{border-color:currentcolor;background-image:none;background-color:transparent;color:#94c6f6}
-html[data-theme="dark"] .report-sample-banner strong{background-image:none;background-color:#0b5cad;color:#fff}
 html[data-theme="dark"] .progress-track{background-image:none;background-color:#1e2831}
 html[data-theme="dark"] .progress-track-kept{background-image:none;background-color:#16402b}
 html[data-theme="dark"] .progress-track-change{background-image:none;background-color:#1f9560}
 html[data-theme="dark"] .progress-track-change[data-trend="declined"]{background-image:none;background-color:#d9534f}
+html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-kept{background-image:none;background-color:#3c2c02}
+html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-change{background-image:none;background-color:#503415}
+html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-kept{background-image:none;background-color:#502826}
+html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-change{background-image:none;background-color:#d9534f}
+html[data-theme="dark"] .progress-track[data-level] .progress-track-change[data-trend="declined"]{background-image:repeating-linear-gradient(135deg, #d9534f 0 3px, #431e1e 3px 7px);background-color:transparent}
 html[data-theme="dark"] .progress-ledger{border-top-color:#2d3f4f}
 html[data-theme="dark"] .progress-ledger-title{color:var(--studio-ink)}
 html[data-theme="dark"] .progress-ledger-title::before{background-image:none;background-color:#1f4a35}
@@ -1313,6 +1318,11 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
   html[data-theme="dark"] .progress-track-kept { background-color: #2c7553; }
   html[data-theme="dark"] .progress-track-change { background-color: #35b97c; }
   html[data-theme="dark"] .progress-track-change[data-trend="declined"] { background-color: #d9534f; }
+  /* Amber (30-59) and red (under 30) bars, bright enough to see on the dark track. */
+  html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-kept { background-color: #a87b1f; }
+  html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-change { background-color: #eaa53c; }
+  html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-kept { background-color: #a4504c; }
+  html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-change { background-color: #e8665f; }
 }
 </style>
 </head>
@@ -1349,13 +1359,10 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <div class="report-shell" id="reportContent" hidden>
 <!-- The top of the report sits on one full-width band, without cards. -->
 <div class="report-top">
-<div class="report-sample-banner" id="reportSampleBanner" role="status" hidden><strong>Sample report · fictional data.</strong> This example shows how feedback appears. Its score and recommendations are not based on your resume.</div>
 <section class="report-hero" aria-labelledby="reportTitle">
 <div>
 <span class="report-eyebrow" id="reportEyebrow">Resume feedback</span>
 <h1 id="reportTitle">Your resume, clearly reviewed.</h1>
-<!-- Only shown when the result needs human review; the role is named in the Overview. -->
-<p class="report-hero-copy" id="reportSummaryRole" hidden></p>
 </div>
 <!-- The score counts up; tap it to replay and to see the parts that make it up. -->
 <div class="report-score-card">
@@ -1704,6 +1711,7 @@ Download PDF
         <button id="openResearchCreditsBtn" type="button">Research credits</button>
         <button id="openPrivacyPolicyBtn" type="button">Privacy policy</button>
         <button id="openTermsOfServiceBtn" type="button">Terms of service</button>
+        <a href="/resume-template.docx" data-resume-template-link download>Resume template (Word)</a>
       </div>
     </div>
   </div>
@@ -2584,6 +2592,10 @@ Download PDF
     if (openTermsOfServiceBtn) {
         openTermsOfServiceBtn.addEventListener("click", () => openModal(termsOfServiceModal));
     }
+    // The template is built by the API, which can be on another host than this page.
+    document.querySelectorAll("[data-resume-template-link]").forEach((link) => {
+        link.href = API_BASE_URL + "/resume-template.docx";
+    });
     if (termsOfServiceModalBackdrop) {
         termsOfServiceModalBackdrop.addEventListener("click", () => closeModal(termsOfServiceModal));
     }
@@ -3462,13 +3474,16 @@ Download PDF
             .concat(Array.isArray(progress.ats_issues_new) ? progress.ats_issues_new : []);
         const lost = Array.isArray(progress.keywords_no_longer_found) ? progress.keywords_no_longer_found.filter(Boolean) : [];
 
-        // A 0-100 bar filled in green up to the lower of the two scores (what both
-        // checks share), then the change - deeper green if the score went up, red if it fell.
+        // A 0-100 bar filled up to the lower of the two scores (what both checks
+        // share), then the change: a deeper shade if the score went up, red stripes
+        // if it fell. Its colour follows the new score: green from 60, amber 30-59,
+        // red under 30.
         const fromScore = clampPercent(Number(progress.previous_score) || 0);
         const toScore = clampPercent(Number(progress.current_score) || 0);
         const keptScore = Math.min(fromScore, toScore);
+        const level = toScore >= 60 ? "good" : toScore >= 30 ? "fair" : "low";
         const track =
-            '<div class="progress-track" role="img" aria-label="' + escapeHtml("Score moved from " + formatProgressPoints(progress.previous_score) + " to " + formatProgressPoints(progress.current_score) + " out of 100") + '"' +
+            '<div class="progress-track" data-level="' + level + '" role="img" aria-label="' + escapeHtml("Score moved from " + formatProgressPoints(progress.previous_score) + " to " + formatProgressPoints(progress.current_score) + " out of 100") + '"' +
                 ' style="--kept:' + keptScore + '%;--change:' + Math.abs(toScore - fromScore) + '%">' +
                 '<span class="progress-track-kept"></span>' +
                 '<span class="progress-track-change" data-trend="' + trend + '"></span>' +
@@ -5154,7 +5169,6 @@ Download PDF
         }
         document.getElementById("noAnalysisState").hidden = true;
         document.getElementById("reportContent").hidden = false;
-        document.getElementById("reportSampleBanner").hidden = !sampleRequested;
         setText("reportEyebrow", sampleRequested ? "Sample report · fictional data" : "Your resume report");
         setText("reportTitle", sampleRequested ? "A sample report, clearly explained." : "Your resume, clearly reviewed.");
 
@@ -5206,11 +5220,8 @@ Download PDF
             missingKeywords,
             overallScore: scoreOutOf100
         });
-        // The compared role is named in the Overview ("Compared role: ..."), so the
-        // hero has no line under the title - except the human-review warning.
-        setOptionalText("reportSummaryRole", humanReviewRequired
-            ? "The evidence for " + (selectedRole || recommendedRole || "this role") + " needs human review. Use the findings below as guidance for your next edit."
-            : "");
+        // No line under the hero title: the compared role is named in the Overview,
+        // and a result that needs human review is labelled there and in the role badge.
 
         const overallScore = document.getElementById("overallScore");
         const aiSummary = document.getElementById("aiSummary");

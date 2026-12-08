@@ -40,6 +40,7 @@ from data_cleaning import (
 from job_data_insights import build_job_data_insights
 from flask import Flask, jsonify, redirect, request, send_file, send_from_directory, session
 from pypdf import PdfReader, PdfWriter
+from werkzeug.datastructures import FileStorage
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -117,6 +118,7 @@ from job_repository import (
     fetch_raw_job_data_rows,
 )
 from models import ParsedResume
+from resume_template import DOCX_MIMETYPE, RESUME_TEMPLATE_FILE_NAME, build_resume_template_docx
 from skill_knowledge import SKILL_CONCEPTS, SKILL_KNOWLEDGE_VERSION
 from security import (
     clear_login_session,
@@ -7196,19 +7198,57 @@ def compact_resume_link_text(line: str) -> str:
     return url
 
 
+RESUME_EMAIL_NAME_STOP_WORDS = frozenset({"resume", "final", "updated", "latest", "curriculum", "vitae", "template"})
+
+
+def resume_email_matches_names(email: str, names: Iterable[str]) -> bool:
+    """Whether an address such as `alexlim1116@...` carries one of these names."""
+
+    local_part = re.sub(r"[^a-z]+", "", str(email or "").split("@", 1)[0].lower())
+    if not local_part:
+        return False
+    return any(
+        token in local_part
+        for name in names
+        for token in re.findall(r"[a-z]{3,}", str(name or "").lower())
+        if token not in RESUME_NAME_PARTICLES and token not in RESUME_EMAIL_NAME_STOP_WORDS
+    )
+
+
 def extract_resume_contact(
     resume_text: str,
     candidate_name: str = "",
     extra_links: list[str] | None = None,
     resume_filename: str = "",
+    name_hints: Iterable[str] = (),
 ) -> dict[str, Any]:
     text = clean_resume_source_text(resume_text)
-    email = extract_resume_email(text)
-    phone = extract_resume_phone(text, email)
-    link_scan_text = text
+    provided_name = normalize_text(candidate_name)
+    # The file name and the signed-in name only confirm a name printed in the
+    # resume; they never replace one. Dots are dropped from names so `Dr. Name`
+    # is not read as a file extension.
+    hints = [resume_filename] if resume_filename else []
+    for name_hint in (provided_name, *name_hints):
+        cleaned_hint = normalize_text(re.sub(r"[./\\]+", " ", str(name_hint or "")))
+        if cleaned_hint:
+            hints.append(cleaned_hint)
+    # Referees' names, emails and phone numbers belong to other people.
+    own_text, reference_text = split_out_resume_references(text, hints)
+    resume_name = infer_resume_name_from_text(own_text, hints)
+    email = extract_resume_email(own_text)
+    phone = extract_resume_phone(own_text, email)
+    if not email and reference_text:
+        # A two-column PDF can print the candidate's own contact lines straight
+        # after the References. An address there is kept only when it carries
+        # the candidate's name, so a referee's address is never shown as theirs.
+        reference_email = extract_resume_email(reference_text)
+        if reference_email and resume_email_matches_names(reference_email, [resume_name, *hints]):
+            email = reference_email
+            phone = phone or extract_resume_phone(reference_text, email)
+    link_scan_text = own_text
     compact_link_lines = [
         compacted
-        for line in text.splitlines()
+        for line in own_text.splitlines()
         if (compacted := compact_resume_link_text(line))
     ]
     if compact_link_lines:
@@ -7243,9 +7283,6 @@ def extract_resume_contact(
         if len(links) >= 5:
             break
 
-    provided_name = normalize_text(candidate_name)
-    # The file name only confirms a name printed in the resume; it never replaces one.
-    resume_name = infer_resume_name_from_text(text, [resume_filename] if resume_filename else [])
     # The uploaded resume is the source of truth for the candidate identity.
     # The signed-in profile name is only a fallback when the document does not
     # expose a credible name (users may legitimately analyse another resume).
@@ -8144,6 +8181,272 @@ def split_resume_into_sections(resume_text: str) -> dict[str, list[str]]:
             continue
         sections[current].append(raw_line)
     return sections
+
+
+RESUME_REFERENCE_HEADINGS = frozenset(
+    {"reference", "references", "referee", "referees", "professional references", "rujukan", "perujuk"}
+)
+RESUME_REFERENCE_MAX_LINES = 16
+# Lines that describe a referee: their job title, organisation or contact details.
+RESUME_REFEREE_DETAIL_PATTERNS = (
+    re.compile(
+        r"(?i)\b(?:supervisor|lecturer|professor|head\s+of|director|dean|manager|coordinator|advis[oe]r|mentor"
+        r"|officer|principal|chair(?:man|person)?|executive|consultant|teacher|programme\s+leader|program\s+leader"
+        r"|hod|ceo|cto|founder|president|pensyarah|pengurus|penyelia|pengarah|guru)\b"
+    ),
+    re.compile(
+        r"(?i)\b(?:university|universiti|college|kolej|institute|institut|polytechnic|politeknik|school|sekolah"
+        r"|academy|akademi|faculty|fakulti|department|jabatan|sdn\.?\s*bhd|berhad|bhd|plc|ltd|limited|inc"
+        r"|corporation|company|syarikat|hospital|ministry|kementerian)\b"
+    ),
+    re.compile(r"(?i)[\w.+-]+\s*@\s*[\w-]+|\+?\d[\d\s().-]{6,}\d|^\W*(?:e-?mail|tel(?:ephone)?|phone|mobile|h/?p|fax)\b"),
+    re.compile(
+        r"(?i)^\W*(?:assoc(?:iate)?\.?\s+prof(?:essor)?|prof(?:essor)?|dr|ts|ir|mr|mrs|ms|miss|madam|mdm|puan|pn"
+        r"|encik|en|tuan|tn|datuk|dato'?|datin|cik)\b\.?\s"
+    ),
+    re.compile(r"(?i)\b(?:upon|on)\s+request\b"),
+)
+
+
+def is_resume_reference_heading(line: str) -> bool:
+    normalized = normalize_match_text(normalize_text(line).strip(" :|-"))
+    return bool(normalized) and (
+        normalized in RESUME_REFERENCE_HEADINGS or normalized.replace(" ", "") in RESUME_REFERENCE_HEADINGS
+    )
+
+
+def is_resume_referee_detail_line(line: str) -> bool:
+    return any(pattern.search(line) for pattern in RESUME_REFEREE_DETAIL_PATTERNS)
+
+
+def is_resume_person_name_line(line: str) -> bool:
+    tokens, _fills_line, stop_reason = read_resume_name_tokens(line)
+    core = [token for token in tokens if token.lower() not in RESUME_NAME_PARTICLES]
+    return len(core) >= 2 and stop_reason not in {"organization", "label"}
+
+
+def split_out_resume_references(resume_text: str, own_names: Iterable[str] = ()) -> tuple[str, str]:
+    """Return the resume without its referees' details, and those details.
+
+    Referees' names, emails and job titles belong to other people, so the
+    candidate's name, contact details and project evidence are read without
+    them. After a References heading, a line is the referee's when it gives a
+    title, organisation, contact detail or honorific, or is a name followed by
+    one. Some PDFs print every heading first and the content after it, so the
+    block also ends at a date range, a bullet, a long sentence, a heading, two
+    lines in a row that are not a referee's, or the candidate's own name, known
+    from `own_names` (the file name and the signed-in name).
+    """
+
+    own_tokens = {
+        token
+        for name in own_names
+        for token in re.findall(r"[a-z]{3,}", str(name or "").lower())
+        if token not in RESUME_NAME_PARTICLES and token not in RESUME_EMAIL_NAME_STOP_WORDS
+    }
+
+    def is_own_name_line(line: str) -> bool:
+        tokens, _fills_line, _stop_reason = read_resume_name_tokens(line)
+        return sum(1 for token in tokens if token.lower() in own_tokens) >= 2
+
+    lines = str(resume_text or "").splitlines()
+    kept: list[str] = []
+    removed: list[str] = []
+    index = 0
+    while index < len(lines):
+        if not is_resume_reference_heading(lines[index]):
+            kept.append(lines[index])
+            index += 1
+            continue
+        removed.append(lines[index])
+        index += 1
+        pending: list[str] = []
+        taken = 0
+        while index < len(lines) and taken < RESUME_REFERENCE_MAX_LINES:
+            raw_line = lines[index]
+            line = normalize_text(raw_line)
+            if not line:
+                pending.append(raw_line)
+                index += 1
+                continue
+            if (
+                is_resume_reference_heading(line)
+                or detect_resume_section_heading(line)
+                or RESUME_DATE_RANGE_PATTERN.search(line)
+                or RESUME_BULLET_MARKER_PATTERN.match(line)
+                or len(line) > 90
+                or (line.isupper() and len(line.split()) <= 3 and not is_resume_person_name_line(line))
+                or (own_tokens and is_own_name_line(line))
+            ):
+                break
+            next_line = next((normalize_text(later) for later in lines[index + 1:] if later.strip()), "")
+            if is_resume_referee_detail_line(line) or (
+                is_resume_person_name_line(line) and next_line and is_resume_referee_detail_line(next_line)
+            ):
+                removed.extend(pending)
+                pending = []
+                removed.append(raw_line)
+                taken += 1
+                index += 1
+                continue
+            if any(item.strip() for item in pending):
+                break
+            pending.append(raw_line)
+            index += 1
+        kept.extend(pending)
+    return "\n".join(kept), "\n".join(removed)
+
+
+# Resume check before analysis: letters, certificates, transcripts, job adverts
+# and reports are refused instead of being scored as if they were resumes.
+NOT_A_RESUME_MESSAGE = (
+    "This file does not look like a resume. Please upload your correct resume "
+    "with your name, contact details and sections such as Education and Skills."
+)
+NON_RESUME_DOCUMENT_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "letter_greeting",
+        re.compile(r"(?im)^\W*(?:dear\b|to whom it may concern\b|(?:kepada\s+)?tuan\s*/\s*puan\b)"),
+    ),
+    (
+        "letter_closing",
+        re.compile(
+            r"(?im)\byours\s+(?:sincerely|faithfully|truly)\b"
+            r"|^\W*(?:sincerely|best regards|kind regards|warm regards|yang benar|sekian,?\s+terima\s+kasih)\b"
+        ),
+    ),
+    (
+        "letter_reference",
+        re.compile(
+            r"(?im)^\W*(?:(?:our|your)\s+ref(?:erence)?\b|ref(?:erence)?\s*(?:no\.?|number)\s*[:.]"
+            r"|rujukan\s+(?:kami|tuan)\b|(?:re|subject|perkara)\s*:)"
+        ),
+    ),
+    (
+        "offer",
+        re.compile(
+            r"(?i)\b(?:(?:we|i)\s+(?:are|am)\s+(?:pleased|delighted|happy)\s+to\b"
+            r"|letter\s+of\s+(?:offer|appointment|acceptance)|offer\s+letter"
+            r"|offer\s+of\s+(?:employment|appointment|industrial|internship|placement|training)"
+            r"|surat\s+tawaran|dengan\s+sukacitanya|i\s+am\s+writing\s+to)"
+        ),
+    ),
+    (
+        "certificate",
+        re.compile(
+            r"(?i)\bthis\s+is\s+to\s+certify\b"
+            r"|\bcertificate\s+of\s+(?:participation|completion|achievement|appreciation|attendance)\b"
+            r"|\bsijil\s+penyertaan\b"
+        ),
+    ),
+    ("transcript", re.compile(r"(?i)\b(?:academic\s+)?transcript\b|\bslip\s+keputusan\b")),
+    (
+        "job_advert",
+        re.compile(
+            r"(?i)\bwe\s+are\s+(?:looking|hiring|seeking)\b|\bhow\s+to\s+apply\b|\bapply\s+now\b"
+            r"|\bjob\s+description\b|\bwhat\s+we\s+offer\b|\bthe\s+ideal\s+candidate\b"
+        ),
+    ),
+    (
+        "report",
+        re.compile(
+            r"(?im)^\W*(?:\d+(?:\.\d+)*\.?\s*)?(?:abstract|introduction|methodology|literature\s+review"
+            r"|conclusions?|table\s+of\s+contents|bibliography)\s*$"
+        ),
+    ),
+)
+# Heading words for scanned or photographed resumes, where OCR turns
+# `SUMMARY` into `SOMMARY` or adds noise around `TECHNICAL SKILLS`.
+RESUME_HEADING_KEYWORDS = {
+    "summary": "summary", "profile": "summary", "objective": "summary",
+    "experience": "experience", "experiences": "experience", "employment": "experience",
+    "internship": "experience", "internships": "experience",
+    "education": "education", "educational": "education", "academic": "education",
+    "qualification": "education", "qualifications": "education",
+    "skills": "skills", "skill": "skills", "competencies": "skills",
+    "projects": "projects", "project": "projects", "portfolio": "projects",
+    "certifications": "certifications", "certification": "certifications", "certificates": "certifications",
+    "courses": "certifications", "training": "certifications", "workshops": "certifications",
+    "achievements": "achievements", "achievement": "achievements", "awards": "achievements",
+    "honours": "achievements", "honors": "achievements",
+    "languages": "other", "language": "other", "references": "other", "reference": "other",
+    "referees": "other", "hobbies": "other", "interests": "other", "activities": "other",
+    "contact": "other", "volunteer": "other", "volunteering": "other", "leadership": "other",
+    "extracurricular": "other", "curricular": "other",
+}
+RESUME_HEADING_FUZZY_KEYWORDS = tuple(word for word in RESUME_HEADING_KEYWORDS if len(word) >= 6)
+
+
+def detect_loose_resume_heading(line: str) -> str:
+    """Section of a short heading-like line, allowing one OCR slip in long words."""
+
+    text = re.split(r"\.{3,}|_{3,}|-{3,}|…", str(line or ""), maxsplit=1)[0]
+    text = re.sub(r"^[\W\d]+", "", text).strip(" .:|-")
+    if not text or len(text) > 48:
+        return ""
+    words = re.findall(r"[A-Za-z]+", text)
+    if not words or len(words) > 6:
+        return ""
+    exact = detect_resume_section_heading(text)
+    if exact:
+        return exact
+    for word in words:
+        lower = word.lower()
+        if lower in RESUME_HEADING_KEYWORDS:
+            return RESUME_HEADING_KEYWORDS[lower]
+        if len(lower) >= 6:
+            for keyword in RESUME_HEADING_FUZZY_KEYWORDS:
+                if abs(len(keyword) - len(lower)) <= 1 and plain_edit_distance(lower, keyword) <= 1:
+                    return RESUME_HEADING_KEYWORDS[keyword]
+    return ""
+
+
+def assess_resume_document(resume_text: str) -> dict[str, Any]:
+    """Decide whether extracted text is a resume before it is analysed.
+
+    A resume shows the person (name, email, phone or profile link) and resume
+    sections. Letters, certificates, transcripts, job adverts and reports have
+    their own wording; they only pass when they also carry a full resume, such
+    as a cover letter followed by the resume in one PDF.
+    """
+
+    source = clean_resume_source_text(resume_text)
+    sections: set[str] = set()
+    for raw_line in source.splitlines():
+        line = normalize_text(raw_line)
+        if not line:
+            continue
+        section = detect_resume_section_heading(line) or detect_loose_resume_heading(line)
+        if not section and ":" in line:
+            label = line.split(":", 1)[0]
+            if len(label.split()) <= 4:
+                section = detect_loose_resume_heading(label)
+        if section:
+            sections.add(section)
+
+    non_resume_signals = [name for name, pattern in NON_RESUME_DOCUMENT_SIGNALS if pattern.search(source)]
+    email = extract_resume_email(source)
+    has_identity = bool(
+        email
+        or extract_resume_phone(source, email)
+        or re.search(r"linkedin\s*\.\s*com|github\s*\.\s*com", source, re.I)
+        or infer_resume_name_from_text(source)
+    )
+    section_count = len(sections)
+    if section_count >= 4:
+        is_resume = True
+    elif len(non_resume_signals) >= 2:
+        is_resume = False
+    elif non_resume_signals:
+        is_resume = section_count >= 3
+    else:
+        is_resume = section_count >= 2 or (section_count >= 1 and has_identity)
+    return {
+        "is_resume": is_resume,
+        "sections": sorted(sections),
+        "non_resume_signals": non_resume_signals,
+        "has_identity": has_identity,
+    }
 
 
 def format_resume_date_text(value: str) -> str:
@@ -11125,6 +11428,7 @@ def build_generated_resume_payload(
     target_role: str = "",
     candidate_name: str = "",
     contact_links: list[str] | None = None,
+    source_is_excerpt: bool = False,
 ) -> dict[str, Any]:
     safe_analysis = analysis or {}
     role = get_resume_generation_role(safe_analysis, target_role)
@@ -11146,6 +11450,14 @@ def build_generated_resume_payload(
     resume_source = clean_resume_source_text(resume_text or str(safe_analysis.get("resume_text_for_generation") or ""))
     if not resume_source:
         resume_source = normalize_text(str(safe_analysis.get("resume_excerpt") or ""))
+    # Referees are other people, so their names and job titles are never project
+    # or experience evidence. The excerpt is only the first three sentences of a
+    # resume, so a draft built from it leaves projects and experience to the user.
+    own_resume_text = split_out_resume_references(
+        resume_source,
+        (candidate_name, str(safe_analysis.get("uploaded_resume_name") or "")),
+    )[0]
+    content_source = "" if source_is_excerpt else own_resume_text
 
     resume_summary = safe_analysis.get("resume_summary") or {}
     role_recommendation = safe_analysis.get("role_recommendation") or {}
@@ -11160,7 +11472,7 @@ def build_generated_resume_payload(
     job_analysis = safe_analysis.get("job_description_analysis") or {}
     resume_quality = safe_analysis.get("resume_quality") or {}
 
-    source_skills = extract_source_resume_skills(resume_source)
+    source_skills = extract_source_resume_skills(own_resume_text)
     existing_skills = unique_clean_values(
         list(resume_summary.get("skills") or []) + source_skills,
         24,
@@ -11193,21 +11505,24 @@ def build_generated_resume_payload(
     current_contact_name = normalize_text(str(contact.get("name") or ""))
     if filename_name and (not current_contact_name or current_contact_name == "Candidate Name"):
         contact["name"] = filename_name
-    structured_sections = parse_structured_resume_sections(resume_source)
+    if source_is_excerpt:
+        # A name inside the excerpt may be a referee's, not the candidate's.
+        contact["name"] = normalize_text(candidate_name) or filename_name or "Candidate Name"
+    structured_sections = parse_structured_resume_sections(content_source)
     education_entries = list(structured_sections["education"])
     experience_entries = list(structured_sections["experience"])
     project_entries = list(structured_sections["projects"])[:6]
     # Sentence scoring only sees text the section parser did not claim.
     evidence_source = structured_sections["remaining_text"] if (
         education_entries or experience_entries or project_entries
-    ) else resume_source
+    ) else content_source
 
     if education_entries:
         education_lines = [format_structured_education_line(entry) for entry in education_entries]
     else:
         education_lines = attach_grades_to_education_lines(
-            extract_education_lines(resume_source, list(resume_summary.get("education_markers") or [])),
-            resume_source,
+            extract_education_lines(content_source, list(resume_summary.get("education_markers") or [])),
+            content_source,
         )
     evidence_bullets = extract_resume_evidence_sentences(
         evidence_source,
@@ -11227,15 +11542,15 @@ def build_generated_resume_payload(
             evidence_bullets or fallback_project_bullets,
             6,
         )
-    has_professional_experience = bool(experience_entries) or has_explicit_experience_section(resume_source)
+    has_professional_experience = bool(experience_entries) or has_explicit_experience_section(content_source)
     if experience_entries:
         experience_bullets = [bullet for entry in experience_entries for bullet in entry["bullets"]]
     elif not has_professional_experience:
         experience_bullets = []
     certification_lines = list(structured_sections["certifications"]) or extract_certification_lines(
-        structured_sections["unclaimed_text"] if evidence_source is not resume_source else resume_source
+        structured_sections["unclaimed_text"] if evidence_source is not content_source else content_source
     )
-    achievement_lines = extract_achievement_lines(resume_source, evidence_bullets)
+    achievement_lines = extract_achievement_lines(content_source, evidence_bullets)
     claimed_keys = {normalize_match_text(project) for project in project_bullets}
     claimed_keys.update(normalize_match_text(bullet) for bullet in experience_bullets)
     claimed_keys.update(
@@ -11293,6 +11608,11 @@ def build_generated_resume_payload(
         "Draft uses extracted resume evidence. Missing optional content is shown here as guidance instead of inside the resume body.",
         "Only keep a missing keyword if you can support it with a real project, coursework, or work example.",
     ]
+    if source_is_excerpt:
+        ats_notes.append(
+            "Only a short excerpt of this resume was saved, so its projects and experience are not in this draft. "
+            "Check the resume again to build a full draft."
+        )
     priority_actions = [
         item
         for item in list(recommendation_module.get("priority_actions") or [])
@@ -12558,6 +12878,69 @@ def get_admin_resume_file(analysis_id: int):
     return response
 
 
+@app.get("/admin/analyses/<int:analysis_id>/generated-resume")
+def get_admin_generated_resume(analysis_id: int):
+    """Build the ATS draft of a saved report, so an administrator can compare it with the upload.
+
+    The draft is made the same way as on the user's report page: from the
+    saved resume text (or the original file read again), for the recommended
+    role and with the account name as the fallback name.
+    """
+    admin_error = require_admin_json_response()
+    if admin_error:
+        return admin_error
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT ra.analysis_json, ra.resume_excerpt, u.full_name
+            FROM resume_analyses ra
+            LEFT JOIN users u ON u.id = ra.user_id
+            WHERE ra.id = %s
+            """,
+            (analysis_id,),
+        )
+        row = cursor.fetchone()
+    except DatabaseErrors:
+        return jsonify({"detail": "Database error while loading the saved analysis"}), 500
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    if not row:
+        return jsonify({"detail": "Analysis not found"}), 404
+
+    analysis = parse_stored_analysis_json(row.get("analysis_json"))
+    analysis["analysis_id"] = analysis_id
+    if not analysis.get("resume_excerpt") and row.get("resume_excerpt"):
+        analysis["resume_excerpt"] = str(row["resume_excerpt"])
+    resume_text, excerpt_only = resolve_generation_resume_text(analysis, analysis_id)
+    draft = build_generated_resume_payload(
+        analysis,
+        resume_text[:RESUME_GENERATION_MAX_TEXT_LENGTH],
+        "",
+        normalize_text(str(row.get("full_name") or "")),
+        source_is_excerpt=excerpt_only,
+    )
+    response = jsonify(
+        {
+            "analysis_id": analysis_id,
+            "target_role": draft.get("target_role") or "",
+            "example_only": bool(draft.get("sample_only") or draft.get("is_sample_resume")),
+            "built_from_excerpt": excerpt_only,
+            "html": draft.get("html") or "",
+        }
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @app.get("/analyses")
 def list_resume_analyses():
     try:
@@ -12864,6 +13247,71 @@ def load_owned_analysis_snapshot(user_id: int, analysis_id: int) -> tuple[str, d
             connection.close()
 
 
+def load_stored_resume_file_text(analysis_id: int) -> str:
+    """Read the resume text again from the original upload kept with a report."""
+
+    connection = None
+    cursor = None
+    row = None
+    try:
+        connection = get_db_connection()
+        if ensure_resume_file_table(connection):
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                "SELECT file_name, file_data FROM resume_files WHERE analysis_id = %s",
+                (analysis_id,),
+            )
+            row = cursor.fetchone()
+    except DatabaseErrors:
+        app.logger.warning("Could not load the stored resume file for analysis %s.", analysis_id, exc_info=True)
+        return ""
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    if not row or not row.get("file_data"):
+        return ""
+    file_name = str(row.get("file_name") or "resume.pdf")
+    try:
+        text, _document_info = extract_resume_text(
+            FileStorage(stream=BytesIO(bytes(row["file_data"])), filename=file_name),
+            file_name,
+        )
+    except (ValueError, RuntimeError, OSError):
+        app.logger.warning("Could not read the stored resume file for analysis %s.", analysis_id, exc_info=True)
+        return ""
+    return clean_resume_source_text(text)
+
+
+def resolve_generation_resume_text(
+    analysis: dict[str, Any],
+    analysis_id: int | None,
+    client_texts: Iterable[Any] = (),
+) -> tuple[str, bool]:
+    """Return the whole resume text for a draft, and whether only the excerpt was left.
+
+    The excerpt is the first three sentences of the resume. A draft built from
+    it can take a referee's name as the candidate's and show their job title as
+    a project, so reports saved without the full text read the original upload
+    again instead.
+    """
+
+    excerpt = clean_resume_source_text(str(analysis.get("resume_excerpt") or ""))
+    excerpt_key = normalize_text(excerpt)
+    for candidate in (analysis.get("resume_text_for_generation"), *client_texts):
+        text = clean_resume_source_text(str(candidate or ""))
+        # The report page sends the excerpt when it has nothing longer.
+        if text and normalize_text(text) not in excerpt_key:
+            return text, False
+    if analysis_id is not None:
+        stored_text = load_stored_resume_file_text(int(analysis_id))
+        if stored_text:
+            return stored_text, False
+    return excerpt, True
+
+
 def build_owned_generated_resume(
     payload: dict[str, Any],
     current_user: dict[str, Any],
@@ -12886,13 +13334,10 @@ def build_owned_generated_resume(
     if ownership_status != "owned" or not analysis:
         return None, (jsonify({"detail": "The saved analysis is unavailable or invalid; run the analysis again"}), 409)
 
-    resume_text = clean_resume_source_text(
-        str(
-            payload.get("resume_text")
-            or client_analysis.get("resume_text_for_generation")
-            or analysis.get("resume_excerpt")
-            or ""
-        )
+    resume_text, excerpt_only = resolve_generation_resume_text(
+        analysis,
+        analysis_id,
+        (payload.get("resume_text"), client_analysis.get("resume_text_for_generation")),
     )
     target_role = normalize_text(str(payload.get("target_role") or ""))
     candidate_name = normalize_text(str(payload.get("candidate_name") or current_user.get("full_name") or ""))
@@ -12903,6 +13348,7 @@ def build_owned_generated_resume(
         target_role,
         candidate_name,
         contact_links,
+        source_is_excerpt=excerpt_only,
     )
     return generated_resume, None
 
@@ -13198,6 +13644,18 @@ def site_icon():
     return send_from_directory(FRONTEND_DIR, file_name, max_age=86400)
 
 
+@app.get("/resume-template.docx")
+def download_resume_template():
+    """Our own one-column ATS resume template, to fill in with Word or Google Docs."""
+    return send_file(
+        BytesIO(build_resume_template_docx()),
+        mimetype=DOCX_MIMETYPE,
+        as_attachment=True,
+        download_name=RESUME_TEMPLATE_FILE_NAME,
+        max_age=3600,
+    )
+
+
 @app.get("/api")
 def api_index():
     return jsonify(
@@ -13320,6 +13778,11 @@ def _analyze_file():
             400,
         )
 
+    # Only resumes are analysed: an offer letter or certificate is refused here,
+    # before it is scored, saved or counted in history.
+    if not assess_resume_document(resume_text)["is_resume"]:
+        return jsonify({"detail": NOT_A_RESUME_MESSAGE, "reason": "not_a_resume"}), 422
+
     selected_job: dict[str, Any] | None = None
     detected_job: dict[str, Any] | None = None
     ranked_role_matches: list[dict[str, Any]] = []
@@ -13430,7 +13893,13 @@ def _analyze_file():
         if role_recommendation.get("human_review_required")
         else "ROLE MATCH AVAILABLE"
     )
-    analysis["resume_contact"] = extract_resume_contact(resume_text, resume_filename=resume_file.filename or "")
+    # The account name only helps pick the right name line; the report never
+    # shows it as a name found in the resume.
+    analysis["resume_contact"] = extract_resume_contact(
+        resume_text,
+        resume_filename=resume_file.filename or "",
+        name_hints=[str(current_user.get("full_name") or "")],
+    )
     # Adaptive feedback: compare with this user's last check for the same role.
     # The comparison is optional, so a database problem only skips it.
     try:
@@ -13439,6 +13908,9 @@ def _analyze_file():
         previous_record = None
     analysis["progress"] = build_progress_since_last_check(analysis, previous_record)
     analysis["recommendation_module"] = build_part8_recommendation_module(analysis)
+    # Saved with the report, so a draft generated later or on another device is
+    # built from the whole resume, not from the three-sentence excerpt.
+    analysis["resume_text_for_generation"] = resume_text[:RESUME_GENERATION_MAX_TEXT_LENGTH]
     mark_phase("report")
 
     try:
@@ -13457,7 +13929,6 @@ def _analyze_file():
 
     accuracy_testing_result = update_accuracy_testing_workbook(analysis)
     analysis.update(accuracy_testing_result)
-    analysis["resume_text_for_generation"] = resume_text[:RESUME_GENERATION_MAX_TEXT_LENGTH]
     mark_phase("save")
 
     response = jsonify(analysis)

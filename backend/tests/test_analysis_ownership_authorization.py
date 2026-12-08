@@ -169,6 +169,7 @@ class AnalysisOwnershipAuthorizationTests(unittest.TestCase):
 
         with (
             patch.object(app_module, "extract_resume_text", return_value=("resume text", {})),
+            patch.object(app_module, "assess_resume_document", return_value={"is_resume": True}),
             patch.object(app_module, "rank_database_role_matches", return_value=[]),
             patch.object(app_module, "pick_recommended_database_job", return_value=(None, None, None)),
             patch.object(app_module, "build_role_recommendation", return_value={"top_role_matches": []}),
