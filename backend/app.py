@@ -7563,22 +7563,108 @@ def extract_structured_education_lines(resume_text: str) -> list[str]:
         sort_year = int(start_year) if start_year.isdigit() else 0
         structured.append((sort_year, clean_resume_sentence(line)))
 
-    stpm_match = re.search(r"\bSijil\s+Tinggi\s+Persekolahan\s+Malaysia\s*\(\s*STPM\s*\)", scan_text, re.I)
-    if stpm_match:
-        source_lines = [normalize_text(line) for line in clean_resume_source_text(resume_text).splitlines()]
-        school = next((line for line in source_lines if re.match(r"^SMK\b", line, re.I)), "")
-        preceding = scan_text[max(0, stpm_match.start() - 220) : stpm_match.start()]
-        date_matches = re.findall(r"((?:19|20)\d{2})\s*-\s*((?:19|20)\d{2}|Present)", preceding, re.I)
-        start_year, end_year = date_matches[-1] if date_matches else ("", "")
-        line = "Sijil Tinggi Persekolahan Malaysia (STPM)"
-        if school:
-            line += " - " + school
-        if start_year and end_year:
-            line += f" ({start_year} - {end_year})"
-        structured.append((int(start_year) if start_year.isdigit() else 0, clean_resume_sentence(line)))
-
     structured.sort(key=lambda item: item[0], reverse=True)
     return unique_clean_values([line for _, line in structured], 3)
+
+
+# School-leaving qualifications, with the name used when the resume only says `SPM`.
+SCHOOL_LEVEL_QUALIFICATIONS = (
+    (
+        "Sijil Tinggi Persekolahan Malaysia (STPM)",
+        re.compile(r"\bSijil\s+Tinggi\s+Persekolahan\s+Malaysia(?:\s*\(\s*STPM\s*\))?|\bSTPM\b", re.I),
+    ),
+    (
+        "Sijil Pelajaran Malaysia (SPM)",
+        re.compile(
+            r"\bSijil\s+Pelajaran\s+Malaysia(?:\s*\(\s*SPM\s*\))?|\bMalaysian?\s+Certificate\s+of\s+Education(?:\s*\(\s*SPM\s*\))?|\bSPM\b",
+            re.I,
+        ),
+    ),
+    ("Unified Examination Certificate (UEC)", re.compile(r"\bUnified\s+Examination\s+Certificate(?:\s*\(\s*UEC\s*\))?|\bUEC\b", re.I)),
+)
+SCHOOL_NAME_PATTERN = re.compile(
+    r"\b(?:SMK|SMKA|SMJK|SMA|SMT|SJK|SJKC|MRSM|Sekolah|Sek\.\s*Men|Maktab|Kolej\s+Vokasional|Kolej\s+Tingkatan\s+Enam"
+    r"|Chung\s+Hua)\b|\b[A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*){0,5}\s+(?:High|Secondary)\s+School\b"
+)
+def extract_school_level_education_lines(resume_text: str) -> list[str]:
+    """SPM, STPM or UEC with the school and years printed next to it.
+
+    Used when the Education section cannot be split into qualifications, so a
+    secondary school is not lost: `Sijil Pelajaran Malaysia (SPM) - SMK Example,
+    Sibu (2017 - 2022)`.
+    """
+
+    year_range_pattern = re.compile(
+        rf"(?:{RESUME_MONTH_PATTERN}\.?\s*)?((?:19|20)\d{{2}})\s*[-–—~]\s*(?:{RESUME_MONTH_PATTERN}\.?\s*)?"
+        r"((?:19|20)\d{2}|present|current)",
+        re.I,
+    )
+    lines = [normalize_text(line) for line in clean_resume_source_text(resume_text).splitlines()]
+    results: list[tuple[int, str]] = []
+    for label, pattern in SCHOOL_LEVEL_QUALIFICATIONS:
+        candidates = [
+            position for position, line in enumerate(lines) if pattern.search(line) and len(line.split()) <= 16
+        ]
+        if not candidates:
+            continue
+        # The line that names the qualification in full or starts with it, not a
+        # passing mention such as `SPM leaver seeking ...` in the summary.
+        full_name = [position for position in candidates if len(pattern.search(lines[position]).group(0).split()) > 1]
+        short_line = [
+            position
+            for position in candidates
+            if pattern.search(lines[position]).start() == 0 and len(lines[position].split()) <= 6
+        ]
+        index = (full_name or short_line or candidates)[0]
+        line = lines[index]
+        written = pattern.search(line).group(0)
+        name = title_case_education_text(written) if len(written.split()) > 1 else label
+        if "(" not in name:
+            name = label
+
+        nearby = sorted(range(max(0, index - 3), min(len(lines), index + 4)), key=lambda position: (abs(position - index), position > index))
+        school = ""
+        school_index = None
+        for position in nearby:
+            match = SCHOOL_NAME_PATTERN.search(lines[position])
+            if match:
+                school = lines[position][match.start():]
+                school_index = position
+                break
+        if school:
+            # `SMK Example, Sibu | 2023`, `SMK Example] 2A, 2B+ in SPM`.
+            school = re.split(r"\s*[|\]]\s*|\s+\d|\s+(?:19|20)\d{2}\b|\s*\(\s*(?:SPM|STPM|UEC)\b", school, maxsplit=1)[0]
+            school = re.sub(r"\s*\b(?:SPM|STPM|UEC)\b.*$", "", school).strip(" ,;:-")
+            school = " ".join(school.split()[:10])
+
+        years = ""
+        date_lines = [index] + ([school_index] if school_index is not None else []) + nearby
+        for position in date_lines:
+            if position != index and position != school_index and SCHOOL_NAME_PATTERN.search(lines[position]):
+                # Another school's line.
+                continue
+            if position != index and any(other.search(lines[position]) for _, other in SCHOOL_LEVEL_QUALIFICATIONS if other is not pattern):
+                continue
+            range_match = year_range_pattern.search(lines[position])
+            if range_match:
+                end = range_match.group(2)
+                years = f"{range_match.group(1)} - {end.title() if not end.isdigit() else end}"
+                break
+            if position in (index, school_index) or abs(position - index) == 1:
+                year_match = re.search(r"\b((?:19|20)\d{2})\b", lines[position])
+                if year_match and not EDUCATION_CREDENTIAL_PATTERN.search(pattern.sub(" ", lines[position])):
+                    years = year_match.group(1)
+                    break
+
+        text = name
+        if school and normalize_match_text(school) not in normalize_match_text(name):
+            text += " - " + school
+        if years:
+            text += f" ({years})"
+        year_key = re.findall(r"(?:19|20)\d{2}", years)
+        results.append((int(year_key[0]) if year_key else 0, clean_resume_sentence(text)))
+    results.sort(key=lambda item: item[0], reverse=True)
+    return [text for _, text in results]
 
 
 def is_resume_section_heading(line: str) -> bool:
@@ -7778,6 +7864,17 @@ def extract_resume_evidence_sentences(resume_text: str, keywords: list[str], lim
 
 
 def extract_education_lines(resume_text: str, education_markers: list[str]) -> list[str]:
+    school_lines = extract_school_level_education_lines(resume_text)
+    school_level = re.compile(r"\b(?:SPM|STPM|UEC)\b|Sijil|Certificate\s+of\s+Education", re.I)
+    lines = extract_education_lines_without_school(resume_text, education_markers)
+    if school_lines:
+        # The school line found next to SPM/STPM replaces a scored sentence about it.
+        lines = [line for line in lines if not school_level.search(line) and not is_resume_advice_placeholder(line)]
+        return unique_clean_values(lines + school_lines, 5)
+    return lines
+
+
+def extract_education_lines_without_school(resume_text: str, education_markers: list[str]) -> list[str]:
     structured_lines = extract_structured_education_lines(resume_text)
     if structured_lines:
         return structured_lines
@@ -7888,11 +7985,25 @@ RESUME_SECTION_HEADING_ALIASES: dict[str, tuple[str, ...]] = {
     ),
     "education": (
         "academic background",
+        "academic details",
+        "academic history",
+        "academic profile",
+        "academic qualification",
         "academic qualifications",
+        "academic record",
+        "academic records",
         "education",
         "education background",
+        "education details",
+        "education history",
+        "education qualifications",
         "educational background",
+        "educational history",
+        "educational qualifications",
         "education and qualifications",
+        "kelayakan akademik",
+        "latar belakang pendidikan",
+        "pendidikan",
     ),
     "projects": (
         "academic projects",
@@ -8121,13 +8232,14 @@ EDUCATION_CREDENTIAL_PATTERN = re.compile(
 )
 EDUCATION_INSTITUTION_PATTERN = re.compile(
     r"\b(?:universit(?:y|i|ies)|college|kolej|politeknik|polytechnic|institute|institut|school|sekolah|"
-    r"smk|sjk|academy|akademi|campus|kampus)\b",
+    r"smk|smka|smjk|sjk|sjkc|mrsm|maktab|menengah|kebangsaan|sek\.\s*men\b|academy|akademi|campus|kampus)\b",
     re.I,
 )
 # `CGPA: 3.21`, `CGPA - 3 . 17` (letter-spaced PDFs), `GPA: 3.6/4.0`, `CGPA:3.25`.
 # A grade glued to more digits (`CGPA: 348/4,00`, an OCR misread) is not a grade.
 EDUCATION_GRADE_PATTERN = re.compile(
-    r"\b(c?gpa|cpa)\s*[:\-=]?\s*(\d(?:\s?\.\s?\d{1,2})?)(?!\d)(?:\s*/\s*(\d(?:\s?\.\s?\d{1,2})?))?",
+    # PNGK is the Malay CGPA (`PNGK: 3.62`).
+    r"\b(c?gpa|cpa|pngk)\s*[:\-=]?\s*(\d(?:\s?\.\s?\d{1,2})?)(?!\d)(?:\s*/\s*(\d(?:\s?\.\s?\d{1,2})?))?",
     re.I,
 )
 EDUCATION_DETAIL_PATTERN = re.compile(
@@ -9495,6 +9607,8 @@ def separate_education_columns(text: str) -> str:
     """Put back the gap a two-column row loses: `Science2024 - Present`, `SarawakSibu, Sarawak`."""
 
     text = EDUCATION_GLUED_YEAR_PATTERN.sub(" ", text)
+    # `2020 ~ 2022` is a date range.
+    text = re.sub(r"(?<=\d)\s*~\s*(?=(?:19|20)\d{2}\b|present\b|current\b)", " - ", text, flags=re.I)
     return EDUCATION_TOWN_GLUE_PATTERN.sub(" ", text)
 
 
@@ -9602,6 +9716,8 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
             RESUME_DATE_RANGE_PATTERN.search(text)
             or RESUME_SINGLE_DATE_PATTERN.search(text)
             or RESUME_TRAILING_YEAR_PATTERN.search(text)
+            # `2016 | SMK Example`: the year printed before the school.
+            or re.match(r"(?:19|20)\d{2}(?=\s*[|,]\s*\S)", text)
         )
         dates = format_resume_date_text(date_match.group(0)) if date_match else ""
         if date_match:
@@ -9624,7 +9740,35 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
             if len(current["details"]) < 2:
                 current["details"].append(polish_structured_resume_text(text, document_words))
             continue
+        if current is not None and re.search(r"\bMalaysian\s+University\s+English\s+Test\b", text, re.I):
+            # MUET is an English test taken during study, not another university.
+            if grade and not current["grade"]:
+                current["grade"] = grade
+            if len(current["details"]) < 3:
+                current["details"].append(polish_structured_resume_text(text, document_words))
+            continue
         credential, institution, leftovers = split_education_line_parts(text)
+        if (
+            institution
+            and not credential
+            and current is not None
+            and current["institution"]
+            and re.search(r"\b(?:campus|kampus|branch|cawangan)\b", institution, re.I)
+            and not re.search(
+                r"\b(?:universit\w*|college|kolej|politeknik|polytechnic|institut\w*|school|sekolah|smk|academy|akademi)\b",
+                institution,
+                re.I,
+            )
+        ):
+            # `Kota Samarahan Campus, Sarawak` under the university names its campus.
+            place = ", ".join([institution] + [piece for piece in leftovers if not re.search(r"\d", piece)])
+            if normalize_match_text(place) not in normalize_match_text(current["institution"]):
+                current["institution"] += ", " + place
+            if dates and not current["dates"]:
+                current["dates"] = dates
+            if grade and not current["grade"]:
+                current["grade"] = grade
+            continue
         department = ""
         if (
             credential
@@ -9685,6 +9829,10 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
                     current["credential"] += " " + location
                 else:
                     return []
+            elif location and (dates or grade) and len(location.split()) <= 4:
+                # `2024.Now | CGPA 3.48 (8 semesters)`: the line gives a date or a grade;
+                # what is left over is too short to be another school or a stray column.
+                pass
             elif location:
                 if has_credential() and not later_lines_have_anchor(index):
                     break
