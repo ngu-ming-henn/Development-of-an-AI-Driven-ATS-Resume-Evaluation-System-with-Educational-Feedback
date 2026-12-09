@@ -319,8 +319,6 @@
     "UTS CS Readiness Score": "Skor kesediaan UTS CS",
     "Show details": "Tunjuk butiran",
     "Minimize": "Kecilkan",
-    "Keywords to add with proof": "Kata kunci untuk ditambah dengan bukti",
-    "Evidence kept from your resume": "Bukti yang dikekalkan daripada resume anda",
     "Resume feedback for Computer Science students": "Maklum balas resume untuk pelajar Sains Komputer",
     "Role matching": "Padanan peranan",
     "Improvement tips": "Tip penambahbaikan",
@@ -368,14 +366,15 @@
     "Your resume,": "Resume anda,",
     "clearly reviewed.": "disemak dengan jelas.",
     "Start here": "Mulakan di sini",
-    "Your next 3 edits": "3 suntingan seterusnya",
-    "Read the full improvement plan": "Baca pelan penambahbaikan penuh",
+    "Your next edits": "Suntingan seterusnya",
+    "Your next edit": "Suntingan seterusnya",
+    "Great work! Nothing to fix.": "Syabas! Tiada apa perlu dibaiki.",
+    "This check found no edits for this role. Keep adding new projects and results.": "Semakan ini tidak menemui suntingan untuk peranan ini. Teruskan menambah projek dan hasil baharu.",
     "Overview": "Gambaran keseluruhan",
     "Job match": "Padanan kerja",
     "Improve": "Tambah baik",
     "ATS checks": "Semakan ATS",
     "Resume draft": "Draf resume",
-    "Priority Improvement Plan": "Pelan Penambahbaikan Utama",
     "Resume strengths": "Kekuatan resume",
     "Download your feedback": "Muat turun maklum balas anda",
     "Download PDF report": "Muat turun laporan PDF",
@@ -578,14 +577,12 @@
     "Its role comparisons and ATS checks are guidance for revision, not a guarantee of interviews or employment.": "Perbandingan peranan dan semakan ATS memberi panduan semakan, bukan jaminan temu duga atau pekerjaan.",
     "Keep a copy": "Simpan salinan",
     "Keyword Match": "Padanan kata kunci",
-    "Keyword targets pending.": "Sasaran kata kunci belum tersedia.",
     "Live score components will appear here.": "Komponen skor akan dipaparkan di sini.",
     "Loading available roles...": "Memuatkan peranan yang tersedia...",
     "Loading role list...": "Memuatkan senarai peranan...",
     "Make the API contribution specific": "Terangkan sumbangan API secara khusus",
     "Matched evidence:": "Bukti yang sepadan:",
     "Matched resume signals": "Bukti resume yang sepadan",
-    "Matched evidence pending.": "Bukti yang sepadan belum tersedia.",
     "Matched resume signals will appear here.": "Bukti resume yang sepadan akan dipaparkan di sini.",
     "Methods used in the project": "Kaedah yang digunakan dalam projek",
     "Next Edit": "Suntingan seterusnya",
@@ -596,7 +593,6 @@
     "Open the full sample report": "Buka contoh laporan penuh",
     "Or let the tool suggest one.": "Atau biarkan alat mencadangkan peranan.",
     "PDF, PNG, JPG, or JPEG · up to 10 MB": "PDF, PNG, JPG atau JPEG · sehingga 10 MB",
-    "Personal improvement plan": "Pelan penambahbaikan peribadi",
     "Pick a role if you have a specific job in mind.": "Pilih peranan jika anda mempunyai pekerjaan khusus dalam fikiran.",
     "Popular market roles": "Peranan popular di pasaran",
     "Practical feedback from your file.": "Maklum balas praktikal daripada fail anda.",
@@ -611,7 +607,6 @@
     "Projects, internships, and measurable outcomes.": "Projek, latihan industri dan hasil yang boleh diukur.",
     "Put your feedback to work": "Gunakan maklum balas anda",
     "Quality checks will appear here after analysis.": "Semakan kualiti akan dipaparkan di sini selepas analisis.",
-    "Recommendation actions will appear after analysis.": "Tindakan cadangan akan dipaparkan selepas analisis.",
     "Recommendation details will appear after analysis.": "Butiran cadangan akan dipaparkan selepas analisis.",
     "Recommended job fit will appear here.": "Cadangan padanan kerja akan dipaparkan di sini.",
     "Research Credits": "Kredit penyelidikan",
@@ -647,20 +642,46 @@
     "Strength is an estimate. Avoid names and common passwords.": "Kekuatan ialah anggaran. Elakkan nama dan kata laluan lazim.",
     "Submission details": "Butiran penyerahan",
     "Target job role": "Peranan kerja sasaran",
-    "Keywords for your next draft": "Kata kunci untuk draf seterusnya",
     "Tap one to fill the role": "Ketik satu untuk memilih peranan",
     "Technical Fit": "Padanan teknikal",
     "Terms of Service": "Syarat Perkhidmatan",
     "Terms of service": "Syarat perkhidmatan",
+    "Templates": "Templat",
+    "Resume templates": "Templat resume",
+    "Word templates": "Templat Word",
+    "Start from a": "Mulakan dengan",
+    "resume template.": "templat resume.",
+    "One column and standard headings an ATS can read. Pick your field, download the Word file, then replace the [brackets].": "Satu lajur dan tajuk standard yang boleh dibaca ATS. Pilih bidang anda, muat turun fail Word, kemudian gantikan [kurungan].",
+    "Loading templates...": "Memuatkan templat...",
+    "Templates could not be loaded.": "Templat tidak dapat dimuatkan.",
+    "Download Word": "Muat turun Word",
+    "Download a template": "Muat turun templat",
+    "Fields": "Bidang",
+    "Internship": "Latihan industri",
+    "Fresh graduate": "Graduan baharu",
+    "Experienced": "Berpengalaman",
+    "Classic layout": "Susun atur klasik",
+    "Modern layout": "Susun atur moden",
+    "Compact layout": "Susun atur padat",
+    "Software engineer": "Jurutera perisian",
+    "Software developer": "Pembangun perisian",
+    "Full-stack developer": "Pembangun full-stack",
+    "Web developer": "Pembangun web",
+    "Java developer": "Pembangun Java",
+    "Python developer": "Pembangun Python",
+    "QA tester": "Penguji QA",
+    "Cybersecurity analyst": "Penganalisis keselamatan siber",
+    "Network engineer": "Jurutera rangkaian",
+    "Network administrator": "Pentadbir rangkaian",
+    "DevOps engineer": "Jurutera DevOps",
+    "IT manager": "Pengurus IT",
     "These are the signals the system will preserve when generating the ATS resume draft.": "Bukti inilah yang akan dikekalkan oleh sistem ketika menjana draf resume ATS.",
-    "This example shows how feedback appears. Its score and recommendations are not based on your resume.": "Contoh ini menunjukkan rupa maklum balas. Skor dan cadangannya tidak berdasarkan resume anda.",
     "This is fictional sample data, never an analysis of your resume.": "Ini data contoh rekaan, bukan analisis resume anda.",
     "This preview uses fictional sample data.": "Pratonton ini menggunakan data contoh rekaan.",
     "Tools, languages, and role keywords.": "Alat, bahasa pengaturcaraan dan kata kunci peranan.",
     "Top 3 Role Matches": "3 padanan peranan teratas",
     "Top Database Matches": "Padanan pangkalan data teratas",
     "Top role matches will appear after analysis.": "Padanan peranan teratas akan dipaparkan selepas analisis.",
-    "Type a role or choose a popular market role. You can also skip this and let the system infer from your resume.": "Taip peranan atau pilih peranan popular. Anda juga boleh melangkau langkah ini dan membiarkan sistem mencadangkannya daripada resume.",
     "Understand the evidence.": "Fahami bukti.",
     "Understand your result": "Fahami keputusan anda",
     "Uploaded resumes are processed to generate ATS feedback, keyword matching, and improvement suggestions.": "Resume yang dimuat naik diproses untuk menghasilkan maklum balas ATS, padanan kata kunci dan cadangan penambahbaikan.",
@@ -747,6 +768,9 @@
     "Delete this report from your account?": "Padam laporan ini daripada akaun anda?",
     "(optional)": "(pilihan)",
     "Analyze resume": "Analisis resume",
+    "Checking the file...": "Menyemak fail...",
+    "Could not extract any text from the uploaded image. Please upload a clearer screenshot/photo or export the resume as a text-based PDF.": "Tiada teks dapat dibaca daripada imej yang dimuat naik. Sila muat naik tangkapan skrin atau foto yang lebih jelas, atau eksport resume sebagai PDF berasaskan teks.",
+    "Could not extract any text from the uploaded PDF. This usually happens when the resume is scanned or image-only. Please export the resume as a text-based PDF and upload it again.": "Tiada teks dapat dibaca daripada PDF yang dimuat naik. Ini biasanya berlaku apabila resume diimbas atau hanya mengandungi imej. Sila eksport resume sebagai PDF berasaskan teks dan muat naik semula.",
     "Before · vague": "Sebelum · kabur",
     "After · your rewrite": "Selepas · tulisan semula anda",
     "Your report flags": "Laporan anda menandakan",
@@ -782,7 +806,6 @@
     "This preview uses the same fictional sample and section names as the results page. Your own report will use your uploaded resume and the role you choose or the one the system suggests.": "Pratonton ini menggunakan contoh rekaan dan nama bahagian yang sama seperti halaman keputusan. Laporan anda sendiri akan menggunakan resume yang dimuat naik dan peranan yang anda pilih atau dicadangkan oleh sistem.",
     "This tool provides resume feedback for UTS Computer Science students and is intended as guidance only.": "Alat ini memberi maklum balas resume kepada pelajar Sains Komputer UTS dan bertujuan sebagai panduan sahaja.",
     "Turn resume feedback into a clearer next step.": "Tukar maklum balas resume kepada langkah seterusnya yang lebih jelas.",
-    "Your account is required to analyze and save a resume. Only upload information you have permission to share.": "Akaun diperlukan untuk menganalisis dan menyimpan resume. Muat naik hanya maklumat yang anda mempunyai kebenaran untuk berkongsi.",
     "Your account stores your name, email, and a password hash. Saved analysis records include text extracted from your resume and a copy of the file you upload. Administrators can view saved reports and uploaded files. Deleting a report or clearing your history removes both.": "Akaun anda menyimpan nama, e-mel dan hash kata laluan. Rekod analisis yang disimpan mengandungi teks yang diekstrak daripada resume anda dan salinan fail yang anda muat naik. Pentadbir boleh melihat laporan dan fail yang disimpan. Memadam laporan atau mengosongkan sejarah akan membuang kedua-duanya.",
     "Your skills and projects matter differently for each role. The navigator reads the evidence in your resume, compares it with a target role, and shows what deserves attention.": "Kemahiran dan projek anda mempunyai kepentingan berbeza mengikut peranan. Navigator membaca bukti dalam resume, membandingkannya dengan peranan sasaran dan menunjukkan perkara yang perlu diberi perhatian.",
     "Built for student resume learning": "Dibina untuk pembelajaran resume pelajar",
@@ -970,6 +993,14 @@
     "Could not load the resume file.": "Tidak dapat memuatkan fail resume.",
     "The original file was not saved for this evaluation. Files are kept for analyses made after file saving was added.": "Fail asal tidak disimpan untuk penilaian ini. Fail hanya disimpan untuk analisis yang dibuat selepas penyimpanan fail ditambah.",
     "The original file was not stored for this evaluation.": "Fail asal tidak disimpan untuk penilaian ini.",
+    "Generated draft": "Draf dijana",
+    "Generated resume draft": "Draf resume dijana",
+    "Building the draft...": "Membina draf...",
+    "Could not build the draft.": "Tidak dapat membina draf.",
+    "The same draft the user gets from this report.": "Draf yang sama diterima pengguna daripada laporan ini.",
+    "Example only: this report gets a fictional example draft.": "Contoh sahaja: laporan ini menerima draf contoh rekaan.",
+    "Only a short excerpt was saved, so this draft is incomplete.": "Hanya petikan pendek disimpan, jadi draf ini tidak lengkap.",
+    "This file does not look like a resume. Please upload your correct resume.": "Fail ini tidak kelihatan seperti resume. Sila muat naik resume anda yang betul.",
     "Original resume image": "Imej resume asal",
     "PDF preview renderer did not load.": "Pemapar pratonton PDF tidak dimuatkan.",
     "Could not load PDF preview renderer.": "Tidak dapat memuatkan pemapar pratonton PDF.",
@@ -1009,10 +1040,11 @@
     [/^Resend in ([0-9:]+s?)$/, (match) => `Hantar semula dalam ${match[1]}`],
     [/^Read the warning\. You can confirm in ([0-9]+)s\.$/, (match) => `Baca amaran ini. Anda boleh mengesahkan dalam ${match[1]}s.`],
     [/^Open account for (.+)$/, (match) => `Buka akaun untuk ${match[1]}`],
+    [/^(\d+) roles available$/, (match) => `${match[1]} peranan tersedia`],
+    [/^(\d+) roles available — scroll or search$/, (match) => `${match[1]} peranan tersedia — tatal atau cari`],
     [/^Open profile for (.+)$/, (match) => `Buka profil untuk ${match[1]}`],
-    [/^Signed in as (.+)\. You can now check your resume\.$/, (match) => `Log masuk sebagai ${match[1]}. Anda kini boleh menyemak resume.`],
     [/^Compared with (.+)\. Start with the suggested edits below\.$/, (match) => `Dibandingkan dengan ${match[1]}. Mulakan dengan suntingan yang dicadangkan di bawah.`],
-    [/^The evidence for (.+) needs human review\. Use the findings below as guidance for your next edit\.$/, (match) => `Bukti untuk ${match[1]} memerlukan semakan manusia. Gunakan dapatan di bawah sebagai panduan untuk suntingan seterusnya.`],
+    [/^Your next (\d+) edits$/, (match) => `${match[1]} suntingan seterusnya`],
     [/^Top detected role: (.+)\.$/, (match) => `Peranan teratas dikesan: ${match[1]}.`],
     [/^Compared role: (.+)\.$/, (match) => `Peranan perbandingan: ${match[1]}.`],
     [/^Stronger match: (.+) over (.+)\.$/, (match) => `Padanan lebih kuat: ${match[1]} berbanding ${match[2]}.`],
@@ -1032,6 +1064,7 @@
     [/^Experience markers: (\d+)$/, (match) => `Penanda pengalaman: ${match[1]}`],
     [/^Important keywords: (\d+)$/, (match) => `Kata kunci penting: ${match[1]}`],
     [/^Missing keywords: (\d+)$/, (match) => `Kata kunci yang kurang: ${match[1]}`],
+    [/^Ready to analyze: (.+)$/, (match) => `Sedia untuk dianalisis: ${match[1]}`],
     [/^File: (.+)$/, (match) => `Fail: ${match[1]}`],
     [/^Size: (.+)$/, (match) => `Saiz: ${match[1]}`],
     [/^Type: (.+)$/, (match) => `Jenis: ${match[1]}`],
@@ -1129,6 +1162,74 @@
       name.hidden = true;
       trigger.before(name);
     }
+  }
+
+  // Phones (700px and narrower): the header links fold into the menu button on
+  // the home and report pages. The open menu drops down under the header; a
+  // link, a tap outside, the button, Esc or moving focus away closes it, and so
+  // does widening the window past 700px (the links return to the header).
+  function initializeHeaderMenu() {
+    const button = document.getElementById("siteMenuButton");
+    const menu = button ? document.getElementById(button.getAttribute("aria-controls")) : null;
+    const nav = button ? button.closest("nav") : null;
+    if (!button || !menu || !nav) return;
+    const phone = window.matchMedia("(max-width: 700px)");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let closeTimer = 0;
+    const isOpen = () => button.getAttribute("aria-expanded") === "true";
+
+    function openMenu() {
+      window.clearTimeout(closeTimer);
+      nav.classList.remove("is-menu-closing");
+      // Number the links that show (Your report and Admin insights can be
+      // hidden) so the rows arrive one after another without gaps.
+      Array.from(menu.children)
+        .filter((link) => !link.hidden && !link.classList.contains("hidden"))
+        .forEach((link, index) => link.style.setProperty("--site-menu-step", String(index)));
+      nav.classList.add("is-menu-open");
+      button.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMenu({ instant = false, focusButton = false } = {}) {
+      if (!isOpen()) return;
+      button.setAttribute("aria-expanded", "false");
+      nav.classList.remove("is-menu-open");
+      window.clearTimeout(closeTimer);
+      if (instant || reduceMotion.matches || !phone.matches) {
+        nav.classList.remove("is-menu-closing");
+      } else {
+        // Keep the panel on screen while it folds away (0.22s in the CSS).
+        nav.classList.add("is-menu-closing");
+        closeTimer = window.setTimeout(() => nav.classList.remove("is-menu-closing"), 240);
+      }
+      if (focusButton) button.focus();
+    }
+
+    button.addEventListener("click", () => {
+      if (isOpen()) closeMenu();
+      else openMenu();
+    });
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+    // A tap anywhere else (the dimmed page, the logo, the account button) closes it.
+    document.addEventListener("pointerdown", (event) => {
+      if (isOpen() && !menu.contains(event.target) && !button.contains(event.target)) closeMenu();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen()) closeMenu({ focusButton: true });
+    });
+    nav.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (isOpen() && next && !menu.contains(next) && next !== button) closeMenu();
+    });
+    const closeOffPhone = () => {
+      if (!phone.matches) closeMenu({ instant: true });
+    };
+    if (phone.addEventListener) phone.addEventListener("change", closeOffPhone);
+    else if (phone.addListener) phone.addListener(closeOffPhone);
+    // A page restored with the Back button starts with the menu closed.
+    window.addEventListener("pageshow", () => closeMenu({ instant: true }));
   }
 
   function setTheme(nextTheme) {
@@ -2811,6 +2912,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeHeaderAccountControls();
+    initializeHeaderMenu();
     setLanguage(language);
     if (!document.body || typeof MutationObserver === "undefined") return;
     const pending = new Set();

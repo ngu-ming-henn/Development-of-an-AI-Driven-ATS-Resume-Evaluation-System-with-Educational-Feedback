@@ -115,11 +115,6 @@
             line-height: 1.1;
             text-align: left;
         }
-        .priority-action-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-            gap: 1rem;
-        }
         @media (max-width: 767px) {
             .metric-row {
                 grid-template-columns: minmax(0, 1fr) 4.5rem;
@@ -218,8 +213,6 @@
         .progress-delta[data-trend="declined"] { background: #fde5e5; color: #a1262b; }
         .progress-delta[data-trend="unchanged"] { background: #eef2f6; color: #44556a; }
         .report-progress-summary { max-width: 62rem; margin-top: .7rem; color: var(--studio-muted); font-size: .9rem; line-height: 1.6; }
-        .report-progress-components { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .85rem; color: var(--studio-muted); font-size: .8rem; }
-        .report-progress-components strong { color: var(--studio-ink); }
         .report-progress-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; margin-top: 1.1rem; }
         .report-progress-grid article { min-width: 0; padding: .9rem 1rem; border: 1px solid #dbe8f4; border-radius: 14px; background: #fff; }
         .report-progress-grid h3 { color: var(--studio-muted); font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -250,7 +243,6 @@
         .report-tabs a[aria-current="location"], .report-tabs a[aria-current="location"]:hover { background: #e5f2ff; color: #0065c5; box-shadow: inset 0 -2px 0 #0877de; }
         .report-section { scroll-margin-top: 9.5rem; }
         .report-section-title { margin-bottom: 1rem; font-size: clamp(1.5rem,2.8vw,2rem); font-weight: 800; letter-spacing: -.035em; }
-        .report-sample-banner { margin-bottom: 1rem; padding: .85rem 1rem; border: 1px solid #d8e8ee; border-radius: 10px; background: #ecf6f9; color: #11546d; font-size: .88rem; line-height: 1.5; }
         .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high) { border: 1px solid var(--studio-border); box-shadow: 0 12px 36px rgba(22,35,56,.04); }
         .report-shell .evidence-ring { background: conic-gradient(var(--studio-teal) calc(var(--score) * 1%), #e0e7ef 0); }
         .report-shell .evidence-ring span { color: var(--studio-ink); }
@@ -258,7 +250,6 @@
         /* Soft skills are counted, not scored: four segments, one for each signal
            found (the card lists up to four), instead of a percentage ring. */
         .report-shell .evidence-ring.is-count { background: conic-gradient(var(--count-1, #e0e7ef) 0 82deg, transparent 82deg 90deg, var(--count-2, #e0e7ef) 90deg 172deg, transparent 172deg 180deg, var(--count-3, #e0e7ef) 180deg 262deg, transparent 262deg 270deg, var(--count-4, #e0e7ef) 270deg 352deg, transparent 352deg 360deg); }
-        .report-shell .priority-action-grid article { min-height: auto; }
         .career-footer { background: #122b3b; color: #fff; }
         .career-container { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
         .career-footer-inner { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(130px, .55fr) minmax(160px, .65fr); gap: clamp(26px, 5vw, 72px); padding-block: 43px 48px; }
@@ -378,7 +369,6 @@
         .report-tabs a { transition: background-color .18s ease, color .18s ease; }
         .report-section { margin-bottom: 4rem; }
         .report-section-title { max-width: 25ch; margin-bottom: 1.8rem; font-size: clamp(1.9rem,3.2vw,2.75rem); line-height: 1.15; }
-        .report-sample-banner { margin-bottom: 1.25rem; border-color: #b8dfff; background: #eaf5ff; color: #16466f; }
         .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high) { box-shadow: none; }
         .report-shell #overview > .grid > div:first-child > div:first-child,
         .report-shell #job-match > div,
@@ -393,7 +383,6 @@
         .metric-row > span:nth-child(2) { text-align: right; white-space: nowrap; color: var(--studio-teal-dark); }
         .report-shell .evidence-ring { width: 4.2rem; height: 4.2rem; }
         .report-shell .evidence-ring::after { inset: .4rem; }
-        .priority-action-grid article { border-color: var(--studio-border); box-shadow: 0 6px 20px rgba(23,43,56,.035); }
         .report-workspace { margin-top: 4rem; }
         .report-workspace-intro { margin-bottom: 1.5rem; }
         .report-workspace-intro .report-section-title { margin: .4rem 0 .55rem; }
@@ -471,16 +460,16 @@
             .submission-meta-item:nth-child(n+3) { border-top: 1px solid var(--studio-border); }
         }
         @media (max-width: 700px) {
-            .report-nav-inner { width: min(100% - 32px, 1200px); min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding-block: 10px; }
+            /* One header row: the brand, the menu button that holds the links
+               (account_workspace.css) and the account button. */
+            .report-nav-inner { width: min(100% - 32px, 1200px); min-height: 0; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding-block: 10px; }
             .report-brand-mark { width: 32px; height: 32px; }
             .report-brand-mark svg { width: 21px; height: 21px; }
             .report-brand-name strong { font-size: 14px; }
-            .report-nav-links { grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: wrap; gap: 6px clamp(12px, 4vw, 24px); padding-top: 4px; }
-            .report-nav-links a { min-height: 32px; padding: 5px 9px; font-size: 11px; }
-            .report-nav-links .report-nav-return { padding: 5px 7px; font-size: 11px; }
-            .report-nav-actions { grid-column: 2; grid-row: 1; gap: 8px; }
+            .report-nav-inner > .site-menu-button { grid-column: 2; grid-row: 1; }
+            .report-nav-actions { grid-column: 3; grid-row: 1; gap: 8px; }
             .report-workspace-grid { grid-template-columns: 1fr; }
-            .report-tabs { top: 6rem; }
+            .report-tabs { top: var(--report-nav-height, 3.9rem); }
             .report-reveal[data-reveal-side] { --reveal-x: 0; }
             .report-hero { grid-template-columns: 1fr; min-height: 0; gap: 1.5rem; }
             .report-score-card { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 0; padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid #cfdfed; }
@@ -535,8 +524,6 @@
             .report-brand-name small { font-size: 9px; }
             .report-brand-name strong { font-size: 12px; }
             .report-nav-inner { column-gap: 7px; }
-            .report-nav-links { gap: 12px; }
-            .report-nav-links a { font-size: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
@@ -562,9 +549,7 @@
         .sample-resume-sheet li + li { margin-top: .35rem; }
         .sample-preview-note { margin: .75rem 0 0; color: #526174; font-size: .74rem; line-height: 1.5; }
         /* Minimize controls for the long report blocks. Phones start minimized
-           ("Since your last check", ATS Feedback); the Priority Improvement Plan
-           starts as numbered rows on every screen because "Your next 3 edits"
-           already shows the first three in full. */
+           ("Since your last check", the next edits, ATS Feedback). */
         .report-collapse-toggle { display: inline-flex; flex: none; align-items: center; gap: .4rem; min-height: 38px; padding: .45rem .85rem; border: 1px solid #c4dbef; border-radius: 10px; background: #fff; color: var(--studio-teal-dark); font-size: .8rem; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
         .report-collapse-toggle:hover { border-color: var(--studio-teal); background: #f5faff; }
         .report-collapse-toggle:focus-visible { outline: 3px solid rgba(8,127,236,.35); outline-offset: 2px; }
@@ -579,22 +564,6 @@
             #reportProgressBody.is-collapsed > :not(.report-progress-score) { display: none; }
             #structuredFeedbackList.is-collapsed > li > span:last-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
         }
-        /* Priority plan: each action is a numbered row that opens on tap. */
-        .priority-action-grid { align-items: start; }
-        .priority-action-grid > .priority-action { min-width: 0; overflow: hidden; }
-        .priority-action-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .85rem; padding: 1rem 1.1rem; cursor: pointer; list-style: none; }
-        .priority-action-summary::-webkit-details-marker { display: none; }
-        .priority-action-summary::marker { content: ""; }
-        .priority-action-summary:hover .priority-action-chevron { color: var(--studio-teal-dark); }
-        .priority-action-summary:focus-visible { outline: 3px solid rgba(8,127,236,.35); outline-offset: -3px; border-radius: inherit; }
-        .priority-action-number { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; font-weight: 800; }
-        .priority-action-title { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.3; }
-        .priority-action-title small { display: block; margin-bottom: .2rem; color: var(--studio-muted); font-size: .66rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-        .priority-action-chevron { width: 18px; height: 18px; color: #8a98a8; transition: transform .25s ease, color .2s ease; }
-        .priority-action-details[open] .priority-action-chevron { transform: rotate(180deg); }
-        .priority-action-body { padding: 0 1.1rem 1.15rem; }
-        .priority-action-body > :first-child { margin-top: 0; }
-        .priority-action-details[open] .priority-action-body { animation: priorityActionOpen .3s ease both; }
         @keyframes priorityActionOpen { from { opacity: 0; transform: translateY(-4px); } }
         /* Top 3 role matches: number, role and score; tap a card for the evidence. */
         .role-match-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
@@ -617,9 +586,6 @@
         @media (min-width: 1024px) and (max-width: 1279px) {
             .report-overview-main article.items-center { flex-direction: column; align-items: flex-start; }
         }
-        /* One strategy card: keywords to add and the evidence that stays. */
-        .report-strategy-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--studio-border); }
-        .report-strategy-label { margin: 0 0 .55rem; color: var(--studio-muted); font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
         /* Lists that come in one item after another (01, 02, 03 and the ticks). */
         .tick-flow > li > .tick-mark { display: inline-grid; flex: none; place-items: center; width: 1.35rem; height: 1.35rem; margin-top: .05rem; border-radius: 999px; background: #e3f1fd; color: var(--studio-teal-dark); font-size: .72rem; font-weight: 800; line-height: 1; }
         .flow-list.flow-ready > * { opacity: 0; }
@@ -637,15 +603,9 @@
             .report-feedback-head > div { order: 1; }
             #structuredFeedbackList { order: 2; }
             .report-progress-head .report-collapse-toggle, .report-feedback-head .report-collapse-toggle { order: 4; align-self: stretch; justify-content: center; margin-top: 1rem; }
-            .report-strategy-groups { grid-template-columns: 1fr; }
-            .priority-action-summary { gap: .75rem; padding: .85rem .95rem; }
-            .priority-action-number { width: 2rem; height: 2rem; font-size: .9rem; }
-            .priority-action-title { font-size: .95rem; }
-            .priority-action-body { padding: 0 .95rem 1rem; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .report-collapse-toggle, .report-collapse-toggle svg, .priority-action-chevron { transition: none; }
-            .priority-action-details[open] .priority-action-body { animation: none; }
+            .report-collapse-toggle, .report-collapse-toggle svg { transition: none; }
             .flow-list.flow-ready > *, .flow-list.flow-ready.is-flowing > *, .tick-flow.flow-ready.is-flowing > li > .tick-mark { opacity: 1; animation: none; }
             .role-match-chevron { transition: none; }
         }
@@ -702,7 +662,7 @@
         .report-summary-weights small { color: rgba(255,255,255,.55); font-size: .72rem; }
         .report-summary-weights strong { color: #fff; white-space: nowrap; }
         .report-summary-more[open] > :not(summary) { animation: priorityActionOpen .3s ease both; }
-        /* "Your next 3 edits": number and title; tap a row (or Show details) for the how-to. */
+        /* "Your next edits": number and title; tap a row (or Show details) for the how-to. */
         .report-quick-list article { display: block; padding: 0; overflow: hidden; }
         .quick-edit-summary { display: grid; grid-template-columns: 5.5rem minmax(0,1fr) auto; align-items: center; gap: .15rem 1.3rem; padding: 1.1rem 1.3rem; cursor: pointer; list-style: none; }
         .quick-edit-summary::-webkit-details-marker { display: none; }
@@ -832,22 +792,29 @@
             .quick-edit-details[open] .quick-edit-body, .related-skill[open] .related-skill-ask, .ats-issue-details[open] .ats-issue-text, .ats-how[open] p, .report-summary-more[open] > :not(summary) { animation: none; }
         }
         /* Fewer boxes: each block gets a shape that fits what it shows instead of a
-           card inside a card - a striped sample ribbon, a score track and two
-           plain lists for progress, numbered timelines for the edits and the
-           plan, a ranked bar chart for the Top 3 roles and a one-line role route. */
-        .report-sample-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0 0 .5rem; padding: 0; border: 0; border-radius: 0; background: none; color: #16466f; font-size: .86rem; line-height: 1.45; }
-        .report-sample-banner strong { flex: none; padding: .3rem .75rem; border-radius: 999px; background: #0b5cad; color: #fff; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
-        /* Progress: a 0-100 bar filled in blue up to the score both checks share,
-           then the change in its own colour - green for points gained, red for
-           points lost - so the bar reads like the "-11.1 points" chip above it. */
+           card inside a card - a score track and two plain lists for progress,
+           numbered timelines for the edits and the plan, a ranked bar chart for
+           the Top 3 roles and a one-line role route. */
+        /* Progress: a 0-100 bar filled in green from the left up to the score
+           both checks share, then the change in a stronger colour - deeper
+           green for points gained, red for points lost - so the bar reads like
+           the "+11.1 points" chip above it. */
         .report-progress-score { display: grid; gap: .9rem; }
         .progress-numbers { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem; }
         .progress-track { position: relative; max-width: 34rem; height: .8rem; margin: .2rem 0 .3rem; overflow: hidden; border-radius: 999px; background: #e2ecf6; }
         .progress-track-kept, .progress-track-change { position: absolute; top: 0; bottom: 0; transform-origin: left; animation: reportBarFill .8s cubic-bezier(.22,1,.36,1) both; }
-        .progress-track-kept { left: 0; width: var(--kept); background: var(--studio-teal); animation-delay: .2s; }
-        .progress-track-change { left: var(--kept); width: var(--change); background: #2fa874; animation-delay: .95s; }
+        .progress-track-kept { left: 0; width: var(--kept); background: #6cc596; animation-delay: .2s; }
+        .progress-track-change { left: var(--kept); width: var(--change); background: #1f9560; animation-delay: .95s; }
         .progress-track-change[data-trend="declined"] { background: #d9534f; }
         .progress-track-change[data-trend="unchanged"] { display: none; }
+        /* The bar takes the colour of the new score: green from 60, amber 30-59 and
+           red under 30 (the report's "Low readiness" band). A gain is the deeper
+           shade; a loss is striped so it still shows on a red bar. */
+        .progress-track[data-level="fair"] .progress-track-kept { background: #f5c451; }
+        .progress-track[data-level="fair"] .progress-track-change { background: #df8a00; }
+        .progress-track[data-level="low"] .progress-track-kept { background: #f19a96; }
+        .progress-track[data-level="low"] .progress-track-change { background: #d9534f; }
+        .progress-track[data-level] .progress-track-change[data-trend="declined"] { background: repeating-linear-gradient(135deg, #d9534f 0 3px, #f6cfcd 3px 7px); }
         .progress-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 2.5rem; margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px dashed #cfe0ef; }
         .progress-ledger-title { display: flex; align-items: center; gap: .5rem; margin: 0 0 .7rem; color: var(--studio-ink); font-size: .95rem; font-weight: 800; }
         .progress-ledger-title::before { content: ""; flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: #2fa874; }
@@ -860,18 +827,24 @@
         .progress-ledger li h3 { margin: .15rem 0 0; color: var(--studio-muted); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
         .progress-ledger .progress-chips { margin-top: .4rem; }
         .progress-ledger .progress-empty { margin-top: .2rem; }
-        /* Next edits and the improvement plan: numbers on a dashed line, no card per item. */
-        .report-quick-list, #priorityActionList.priority-action-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-        .report-quick-list article, .priority-action-grid > .priority-action { position: relative; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-        .report-quick-list article:not(:last-child)::before, .priority-action-grid > .priority-action:not(:last-child)::before { content: ""; position: absolute; left: 1.2rem; top: 3.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, #b9d6f2 0 5px, rgba(185,214,242,0) 5px 10px); }
-        .quick-edit-summary, .priority-action-summary { grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 1rem; padding: .9rem .75rem .9rem 0; border-radius: 14px; }
-        .report-quick-list .quick-edit-number, .report-shell .priority-action-number { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid #9cc9f2; border-radius: 50%; background: #fff; color: var(--studio-teal-dark); font-family: Manrope, Inter, sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0; }
-        .report-quick-list article:first-child .quick-edit-number, .report-shell .priority-action-grid > .priority-action:first-child .priority-action-number { border-color: var(--studio-teal); background: var(--studio-teal); color: #fff; box-shadow: 0 0 0 5px rgba(8,127,236,.14); }
-        .quick-edit-summary h3, .priority-action-title { grid-column: 2; grid-row: 1; }
-        .quick-edit-chevron, .priority-action-chevron { grid-column: 3; grid-row: 1; }
+        /* Next edits: numbers on a dashed line, no card per item. */
+        .report-quick-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        .report-quick-list article { position: relative; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+        .report-quick-list article:not(:last-child)::before { content: ""; position: absolute; left: 1.2rem; top: 3.3rem; bottom: -.3rem; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, #b9d6f2 0 5px, rgba(185,214,242,0) 5px 10px); }
+        .quick-edit-summary { grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 1rem; padding: .9rem .75rem .9rem 0; border-radius: 14px; }
+        .report-quick-list .quick-edit-number { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid #9cc9f2; border-radius: 50%; background: #fff; color: var(--studio-teal-dark); font-family: Manrope, Inter, sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0; }
+        /* Only edit 1 (at the top) is filled. */
+        .report-quick-list article:first-child .quick-edit-number { border-color: var(--studio-teal); background: var(--studio-teal); color: #fff; box-shadow: 0 0 0 5px rgba(8,127,236,.14); }
+        .quick-edit-summary h3 { grid-column: 2; grid-row: 1; }
+        .quick-edit-chevron { grid-column: 3; grid-row: 1; }
         .quick-edit-summary h3 { margin: 0; font-size: 1.02rem; }
-        .quick-edit-body, .priority-action-body { padding: 0 .75rem 1.1rem calc(2.4rem + 1rem); }
-        @media (hover: hover) { .quick-edit-summary:hover h3, .priority-action-summary:hover .priority-action-title { color: var(--studio-teal-dark); } }
+        .quick-edit-body { padding: 0 .75rem 1.1rem calc(2.4rem + 1rem); }
+        @media (hover: hover) { .quick-edit-summary:hover h3 { color: var(--studio-teal-dark); } }
+        /* No edits left: one well-done line instead of an empty list. */
+        .report-quick-list .quick-done { display: flex; align-items: center; align-self: start; gap: 1rem; padding: .55rem 0; }
+        .report-quick-list .quick-done-mark { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 50%; background: #1f9d63; color: #fff; box-shadow: 0 0 0 6px rgba(31,157,99,.15); }
+        .quick-done-mark svg { width: 1.3rem; height: 1.3rem; }
+        .report-quick-list .quick-done-text { margin: 0; color: var(--studio-ink); font-size: 1.02rem; font-weight: 600; line-height: 1.5; letter-spacing: 0; }
         /* Top 3 roles: a ranked bar chart, one row per role; the role used for the score is marked. */
         .role-match-grid { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--studio-border); }
         .role-match { position: relative; overflow: visible; border-bottom: 1px solid var(--studio-border); }
@@ -897,7 +870,7 @@
         #selectedRoleScoreDisplay { flex-basis: 100%; margin: .15rem 0 0; }
         @media (max-width: 700px) {
             .progress-ledger { grid-template-columns: 1fr; }
-            .quick-edit-summary, .priority-action-summary { gap: .8rem; padding: .8rem .5rem .8rem 0; }
+            .quick-edit-summary { gap: .8rem; padding: .8rem .5rem .8rem 0; }
             .role-match-summary { grid-template-columns: 2rem minmax(0, 1fr) auto auto; grid-template-areas: "rank name score chevron" ". bar bar bar"; gap: .55rem .75rem; padding: .9rem .5rem .9rem .75rem; }
             .role-match-rank { grid-area: rank; width: 2rem; height: 2rem; }
             .role-match-name { grid-area: name; }
@@ -1040,8 +1013,6 @@ html[data-theme="dark"] .progress-delta[data-trend="improved"]{background-image:
 html[data-theme="dark"] .progress-delta[data-trend="declined"]{background-image:none;background-color:#2f1c1c;color:#ff8883}
 html[data-theme="dark"] .progress-delta[data-trend="unchanged"]{background-image:none;background-color:#1a1f25;color:#a7bbd3}
 html[data-theme="dark"] .report-progress-summary{color:var(--studio-muted)}
-html[data-theme="dark"] .report-progress-components{color:var(--studio-muted)}
-html[data-theme="dark"] .report-progress-components strong{color:var(--studio-ink)}
 html[data-theme="dark"] .report-progress-grid article{border-color:#2f3d49;background-image:none;background-color:#1f252c}
 html[data-theme="dark"] .report-progress-grid h3{color:var(--studio-muted)}
 html[data-theme="dark"] .progress-chip{background-image:none;background-color:#191e24;color:#aecbe8}
@@ -1061,7 +1032,6 @@ html[data-theme="dark"] .report-tabs a:focus-visible{background-image:none;backg
 html[data-theme="dark"] .report-tabs a:hover{background-image:none;background-color:#1a1e25;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 }
 html[data-theme="dark"] .report-tabs a[aria-current="location"],html[data-theme="dark"] .report-tabs a[aria-current="location"]:hover{background-image:none;background-color:#13202d;color:#5eb1ff;box-shadow:inset 0 -2px 0 #0877de}
-html[data-theme="dark"] .report-sample-banner{border-color:#2d3f45;background-image:none;background-color:#181d23;color:#88c6e3}
 html[data-theme="dark"] .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high){border-color:var(--studio-border);box-shadow:0 12px 36px rgba(22,35,56,.04)}
 html[data-theme="dark"] .report-shell .evidence-ring{background-image:conic-gradient(var(--studio-teal) calc(var(--score) * 1%), #222830 0);background-color:transparent}
 html[data-theme="dark"] .report-shell .evidence-ring span{color:var(--studio-ink)}
@@ -1087,13 +1057,11 @@ html[data-theme="dark"] .report-quick{border-color:#2f3b47;background-image:none
 html[data-theme="dark"] .report-quick-list article{border-color:#2f3d49;background-image:none;background-color:#14191f}
 html[data-theme="dark"] .quick-keywords li{background-image:none;background-color:#16202b;color:#a1ccf5}
 html[data-theme="dark"] .report-tabs{box-shadow:none}
-html[data-theme="dark"] .report-sample-banner{border-color:#264157;background-image:none;background-color:#111e2a;color:#94c6f6}
 html[data-theme="dark"] .report-shell section > div:is(.bg-surface-container-lowest,.bg-surface-container-high){box-shadow:none}
 html[data-theme="dark"] .report-shell #overview > .grid > div:first-child > div:first-child,html[data-theme="dark"] .report-shell #job-match > div,html[data-theme="dark"] .report-shell #ats-checks > div{border-color:var(--studio-border);background-image:none;background-color:#1f252c}
 html[data-theme="dark"] .report-shell #overview > .grid > div:first-child > .grid article{border-color:var(--studio-border);background-image:none;background-color:#14191f;box-shadow:none}
 html[data-theme="dark"] .report-shell #overview > .grid > div:last-child{background-image:none;background-color:#172b3e;border-color:#172b3e}
 html[data-theme="dark"] .metric-row > span:nth-child(2){color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
-html[data-theme="dark"] .priority-action-grid article{border-color:var(--studio-border);box-shadow:0 6px 20px rgba(23,43,56,.035)}
 html[data-theme="dark"] .report-workspace-intro > p:last-child{color:var(--studio-muted)}
 html[data-theme="dark"] .submission-card,html[data-theme="dark"] .report-work-card,html[data-theme="dark"] .generated-resume-panel{border-color:var(--studio-border);background-image:none;background-color:#1f252c;box-shadow:0 8px 28px rgba(23,43,56,.045)}
 html[data-theme="dark"] .submission-card h3,html[data-theme="dark"] .report-work-card h3{color:var(--studio-ink)}
@@ -1164,15 +1132,9 @@ html[data-theme="dark"] .sample-preview-note{color:#a4b4ca}
 html[data-theme="dark"] .report-collapse-toggle{border-color:#284156;background-image:none;background-color:#1f252c;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 html[data-theme="dark"] .report-collapse-toggle:hover{border-color:var(--studio-teal);background-image:none;background-color:#151a20}
 html[data-theme="dark"] .report-collapse-toggle:focus-visible{outline-color:rgba(8,127,236,.35)}
-html[data-theme="dark"] .priority-action-summary:hover .priority-action-chevron{color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
-html[data-theme="dark"] .priority-action-summary:focus-visible{outline-color:rgba(8,127,236,.35)}
-html[data-theme="dark"] .priority-action-title small{color:var(--studio-muted)}
-html[data-theme="dark"] .priority-action-chevron{color:#8a98a8}
 html[data-theme="dark"] .role-match-summary:focus-visible{outline-color:rgba(8,127,236,.35)}
 html[data-theme="dark"] .role-match-name small{color:var(--studio-muted)}
 html[data-theme="dark"] .role-match-chevron{color:#8a98a8}
-html[data-theme="dark"] .report-strategy-groups{border-top-color:var(--studio-border)}
-html[data-theme="dark"] .report-strategy-label{color:var(--studio-muted)}
 html[data-theme="dark"] .tick-flow > li > .tick-mark{background-image:none;background-color:#13212d;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 html[data-theme="dark"] .report-score-button{border-color:currentcolor;background-image:none;background-color:transparent;color:inherit}
 html[data-theme="dark"] .report-score-button:focus-visible{outline-color:rgba(8,127,236,.35)}
@@ -1239,12 +1201,15 @@ html[data-theme="dark"] .evidence-tile:focus-visible{outline-color:rgba(8,127,23
 html[data-theme="dark"] .evidence-tile-detail{border-color:var(--studio-border);background-image:none;background-color:#14191f;color:var(--studio-muted)}
 html[data-theme="dark"] .evidence-tile-detail strong{color:var(--studio-ink)}
 }
-html[data-theme="dark"] .report-sample-banner{border-color:currentcolor;background-image:none;background-color:transparent;color:#94c6f6}
-html[data-theme="dark"] .report-sample-banner strong{background-image:none;background-color:#0b5cad;color:#fff}
 html[data-theme="dark"] .progress-track{background-image:none;background-color:#1e2831}
-html[data-theme="dark"] .progress-track-kept{background-image:none;background-color:var(--studio-teal)}
-html[data-theme="dark"] .progress-track-change{background-image:none;background-color:#1f4a35}
+html[data-theme="dark"] .progress-track-kept{background-image:none;background-color:#16402b}
+html[data-theme="dark"] .progress-track-change{background-image:none;background-color:#1f9560}
 html[data-theme="dark"] .progress-track-change[data-trend="declined"]{background-image:none;background-color:#d9534f}
+html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-kept{background-image:none;background-color:#3c2c02}
+html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-change{background-image:none;background-color:#503415}
+html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-kept{background-image:none;background-color:#502826}
+html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-change{background-image:none;background-color:#d9534f}
+html[data-theme="dark"] .progress-track[data-level] .progress-track-change[data-trend="declined"]{background-image:repeating-linear-gradient(135deg, #d9534f 0 3px, #431e1e 3px 7px);background-color:transparent}
 html[data-theme="dark"] .progress-ledger{border-top-color:#2d3f4f}
 html[data-theme="dark"] .progress-ledger-title{color:var(--studio-ink)}
 html[data-theme="dark"] .progress-ledger-title::before{background-image:none;background-color:#1f4a35}
@@ -1253,13 +1218,15 @@ html[data-theme="dark"] .progress-ledger-icon{background-image:none;background-c
 html[data-theme="dark"] .progress-ledger li[data-tone="warn"] .progress-ledger-icon{background-image:none;background-color:#241c0c;color:#e0ab6f}
 html[data-theme="dark"] .progress-ledger li[data-tone="bad"] .progress-ledger-icon{background-image:none;background-color:#2f1c1c;color:#ff8883}
 html[data-theme="dark"] .progress-ledger li h3{color:var(--studio-muted)}
-html[data-theme="dark"] .report-quick-list article,html[data-theme="dark"] .priority-action-grid > .priority-action{border-color:currentcolor;background-image:none;background-color:transparent;box-shadow:none}
-html[data-theme="dark"] .report-quick-list article:not(:last-child)::before,html[data-theme="dark"] .priority-action-grid > .priority-action:not(:last-child)::before{background-image:repeating-linear-gradient(to bottom, #102f49 0 5px, rgba(185,214,242,0) 5px 10px);background-color:transparent}
-html[data-theme="dark"] .report-quick-list .quick-edit-number,html[data-theme="dark"] .report-shell .priority-action-number{border-color:#2d465d;background-image:none;background-color:#1f252c;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
-html[data-theme="dark"] .report-quick-list article:first-child .quick-edit-number,html[data-theme="dark"] .report-shell .priority-action-grid > .priority-action:first-child .priority-action-number{border-color:var(--studio-teal);background-image:none;background-color:var(--studio-teal);color:#fff;box-shadow:0 0 0 5px rgba(8,127,236,.14)}
+html[data-theme="dark"] .report-quick-list article{border-color:currentcolor;background-image:none;background-color:transparent;box-shadow:none}
+html[data-theme="dark"] .report-quick-list article:not(:last-child)::before{background-image:repeating-linear-gradient(to bottom, #102f49 0 5px, rgba(185,214,242,0) 5px 10px);background-color:transparent}
+html[data-theme="dark"] .report-quick-list .quick-edit-number{border-color:#2d465d;background-image:none;background-color:#1f252c;color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
+html[data-theme="dark"] .report-quick-list article:first-child .quick-edit-number{border-color:var(--studio-teal);background-image:none;background-color:var(--studio-teal);color:#fff;box-shadow:0 0 0 5px rgba(8,127,236,.14)}
 @media (hover: hover){
-html[data-theme="dark"] .quick-edit-summary:hover h3,html[data-theme="dark"] .priority-action-summary:hover .priority-action-title{color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
+html[data-theme="dark"] .quick-edit-summary:hover h3{color:var(--studio-teal-dark-text, var(--studio-teal-dark))}
 }
+html[data-theme="dark"] .report-quick-list .quick-done-mark{background-image:none;background-color:#1f9d63;color:#fff;box-shadow:0 0 0 6px rgba(31,157,99,.15)}
+html[data-theme="dark"] .report-quick-list .quick-done-text{color:var(--studio-ink)}
 html[data-theme="dark"] .role-match-grid{border-top-color:var(--studio-border)}
 html[data-theme="dark"] .role-match{border-bottom-color:var(--studio-border)}
 html[data-theme="dark"] .role-match[data-final="true"]{background-image:linear-gradient(90deg, rgba(8,127,236,.08), rgba(8,127,236,0) 75%);background-color:transparent}
@@ -1312,8 +1279,16 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
   html[data-theme="dark"] :is(.progress-track, .role-match-bar) { background-color: #2b3743; }
   html[data-theme="dark"] .role-match-bar > span { background-color: #3f77ad; }
   html[data-theme="dark"] .role-match[data-final="true"] .role-match-bar > span { background-color: var(--studio-teal); }
-  /* Points gained stay a clear green (the generated twin is too dark to see). */
-  html[data-theme="dark"] .progress-track-change { background-color: #2fa874; }
+  /* Progress bar: a calm green up to the shared score, brighter green for points
+     gained (the generated twins are too dark to see); points lost stay red. */
+  html[data-theme="dark"] .progress-track-kept { background-color: #2c7553; }
+  html[data-theme="dark"] .progress-track-change { background-color: #35b97c; }
+  html[data-theme="dark"] .progress-track-change[data-trend="declined"] { background-color: #d9534f; }
+  /* Amber (30-59) and red (under 30) bars, bright enough to see on the dark track. */
+  html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-kept { background-color: #a87b1f; }
+  html[data-theme="dark"] .progress-track[data-level="fair"] .progress-track-change { background-color: #eaa53c; }
+  html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-kept { background-color: #a4504c; }
+  html[data-theme="dark"] .progress-track[data-level="low"] .progress-track-change { background-color: #e8665f; }
 }
 </style>
 </head>
@@ -1322,17 +1297,20 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <nav class="report-nav" aria-label="Main navigation">
 <div class="report-nav-inner">
 <a class="report-brand" href="home_page.html" aria-label="UTS CS Career Navigator home"><span class="report-brand-mark" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 32 32" fill="none"><path d="M7 7v10c0 6 3.4 9 9 9s9-3 9-9V7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 11h8M12 15h8" stroke="#B7ECF2" stroke-width="2" stroke-linecap="round"/></svg></span><span class="report-brand-name"><small>UTS CS</small><strong>Career Navigator</strong></span></a>
-<div class="report-nav-links">
-<a href="home_page.html#how-it-works">How it works</a>
-<a href="home_page.html#feedback-overview">Feedback</a>
-<a href="home_page.html#sample-results">Sample results</a>
-<a class="report-nav-return hidden" id="returnToRealReportLink" href="analysis_result.html" aria-label="Return to your latest resume report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span>Your report</span></a>
-<a class="hidden" href="job_data_insights.html" data-admin-link>Admin insights</a>
+<!-- Phones: the links below fold into this menu button (account_workspace.css, app_common.js). -->
+<button class="site-menu-button" id="siteMenuButton" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteMenu"><span class="site-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span></button>
+<div class="report-nav-links site-menu" id="siteMenu">
+<a href="home_page.html#how-it-works"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></svg><span>How it works</span></a>
+<a href="home_page.html#feedback-overview"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8.5A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="m8.8 11.3 2.1 2.1 4.3-4.3"/></svg><span>Feedback</span></a>
+<a href="home_page.html#sample-results"><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5a7.5 7.5 0 1 1 15 0"/><path d="m12 15.5 3.5-4.5"/><circle cx="12" cy="15.5" r="1.2"/></svg><span>Sample results</span></a>
+<a class="report-nav-return site-menu-report hidden" id="returnToRealReportLink" href="analysis_result.html" aria-label="Return to your latest resume report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span>Your report</span></a>
+<a class="hidden" href="job_data_insights.html" data-admin-link><svg class="site-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12Z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15Z"/></svg><span>Admin insights</span></a>
 </div>
 <div class="report-nav-actions">
 <button class="account-header-trigger" id="openAuthModalBtn" type="button" aria-label="Open account options" aria-haspopup="dialog" aria-controls="profileModal" title="Account options"><span class="account-header-trigger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/></svg></span></button>
 </div>
 </div>
+<div class="site-menu-scrim" data-site-menu-scrim></div>
 </nav>
 <main class="report-main pb-20 mx-auto px-4 sm:px-6">
 <section class="report-empty" id="reportLoadingState" role="status" aria-live="polite">
@@ -1350,12 +1328,10 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <div class="report-shell" id="reportContent" hidden>
 <!-- The top of the report sits on one full-width band, without cards. -->
 <div class="report-top">
-<div class="report-sample-banner" id="reportSampleBanner" role="status" hidden><strong>Sample report · fictional data.</strong> This example shows how feedback appears. Its score and recommendations are not based on your resume.</div>
 <section class="report-hero" aria-labelledby="reportTitle">
 <div>
 <span class="report-eyebrow" id="reportEyebrow">Resume feedback</span>
 <h1 id="reportTitle">Your resume, clearly reviewed.</h1>
-<p class="report-hero-copy" id="reportSummaryRole">Your role comparison and resume evidence appear below.</p>
 </div>
 <!-- The score counts up; tap it to replay and to see the parts that make it up. -->
 <div class="report-score-card">
@@ -1377,12 +1353,12 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <div id="reportProgressBody" aria-live="polite"></div>
 </section>
 <section class="report-quick" aria-labelledby="quickActionsTitle">
-<div class="report-quick-head"><div><span class="report-eyebrow">Start here</span><h2 id="quickActionsTitle">Your next three edits</h2></div><a href="#improve">Read the full improvement plan</a><button class="report-collapse-toggle" type="button" data-collapse-toggle="quick" data-collapse-mode="items" data-collapse-default="phone" aria-controls="quickActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
+<div class="report-quick-head"><div><span class="report-eyebrow">Start here</span><h2 id="quickActionsTitle">Your next edits</h2></div><button class="report-collapse-toggle" type="button" data-collapse-toggle="quick" data-collapse-mode="items" data-collapse-default="phone" aria-controls="quickActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
 <div class="report-quick-list flow-list" id="quickActionList" aria-live="polite"></div>
 </section>
 </div>
 <nav class="report-tabs" aria-label="Report sections">
-<a href="#overview">Overview</a><a href="#job-match">Job match</a><a href="#improve">Improve</a><a href="#ats-checks">ATS checks</a><a href="#resume-draft">Resume draft</a>
+<a href="#overview">Overview</a><a href="#job-match">Job match</a><a href="#ats-checks">ATS checks</a><a href="#resume-draft">Resume draft</a>
 </nav>
 <section class="report-section mb-12" id="overview">
 <p class="report-eyebrow mb-2">Understand your result</p><h2 class="report-section-title">What the analysis found</h2>
@@ -1463,7 +1439,6 @@ html[data-theme="dark"] .report-workspace-panel .report-build-card{border-right-
 <summary><span>How the score is worked out</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
 <p id="scoreMeaningText">Run an analysis to see what the score means.</p>
 <ul class="report-summary-weights" id="scoreWeightList"></ul>
-<p id="scoreFormulaText">Live score components will appear here.</p>
 </details>
 </div>
 </div>
@@ -1507,40 +1482,6 @@ Top role matches will appear after analysis.
 <ul class="related-skill-list" id="relatedSkillList"></ul>
 </div>
 </div>
-</section>
-<section class="report-section mb-12" id="improve">
-<div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
-<div class="max-w-3xl">
-<p class="text-xs uppercase tracking-widest font-bold text-secondary mb-2">Personal improvement plan</p>
-<h2 class="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight">Priority Improvement Plan</h2>
-</div>
-<div class="report-plan-tools"><span class="px-3 py-1 rounded-full bg-surface-container-high text-primary text-xs font-bold" id="recommendationPlanBadge">Waiting for analysis</span><button class="report-collapse-toggle" type="button" data-collapse-toggle="plan" data-collapse-mode="items" data-collapse-default="always" aria-controls="priorityActionList" aria-expanded="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span data-collapse-label>Minimize</span></button></div>
-</div>
-<div class="priority-action-grid" id="priorityActionList">
-<article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">
-Recommendation actions will appear after analysis.
-</article>
-</div>
-<!-- One strategy card: what the draft adds (with proof) and what it keeps. The role
-     is already named in the Role Fit section above, so it is not repeated here. -->
-<article class="mt-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5">
-<p class="text-xs uppercase tracking-widest text-on-surface-variant mb-2">Resume Generator Strategy</p>
-<h3 class="text-xl font-bold text-primary">Keywords for your next draft</h3>
-<div class="report-strategy-groups">
-<div>
-<p class="report-strategy-label">Keywords to add with proof</p>
-<div class="flex flex-wrap gap-2" id="resumeStrategyKeywordList">
-<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold">Keyword targets pending.</span>
-</div>
-</div>
-<div>
-<p class="report-strategy-label">Evidence kept from your resume</p>
-<div class="flex flex-wrap gap-2" id="resumeStrategyEvidenceList">
-<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold">Matched evidence pending.</span>
-</div>
-</div>
-</div>
-</article>
 </section>
 <section class="report-section mb-12" id="ats-checks">
 <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-5 sm:p-6 lg:p-8">
@@ -1696,6 +1637,7 @@ Download PDF
         <a href="home_page.html#sample-results">Sample results</a>
         <a href="home_page.html#resume-draft-preview">Resume draft</a>
         <a href="analysis_result.html?sample=1">Full sample report</a>
+        <a href="home_page.html#resume-templates">Resume templates</a>
       </div>
     </div>
     <div class="career-footer-group">
@@ -3318,103 +3260,13 @@ Download PDF
         return actions.slice(0, 5).map((item, index) => ({ ...item, priority: index + 1 }));
     }
 
-    function renderKeywordPills(id, items, emptyText, colorClass) {
-        const container = document.getElementById(id);
-        if (!container) {
-            return;
-        }
-        const cleanItems = Array.isArray(items) ? items.filter(Boolean).slice(0, 8) : [];
-        if (!cleanItems.length) {
-            container.innerHTML = '<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold">' + escapeHtml(emptyText) + '</span>';
-            return;
-        }
-        container.innerHTML = cleanItems.map((item) => (
-            '<span class="px-3 py-1 rounded-full ' + colorClass + ' text-xs font-semibold">' + escapeHtml(item) + '</span>'
-        )).join("");
-    }
-
-    function renderRecommendationPlan(module, context = {}) {
-        const actionList = document.getElementById("priorityActionList");
-        const safeModule = module && typeof module === "object" ? module : {};
-        if (context.empty) {
-            setText("recommendationPlanBadge", "Waiting for analysis");
-            renderKeywordPills("resumeStrategyKeywordList", [], "Keyword targets pending.", "bg-error-container text-on-error-container");
-            renderKeywordPills("resumeStrategyEvidenceList", [], "Matched evidence pending.", "bg-secondary-container/20 text-on-secondary-container");
-            if (actionList) {
-                actionList.innerHTML =
-                    '<article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">' +
-                        'Recommendation actions will appear after analysis.' +
-                    '</article>';
-            }
-            syncCollapseToggle("priorityActionList", false);
-            return;
-        }
-        const strategy = safeModule.resume_generation_strategy && typeof safeModule.resume_generation_strategy === "object"
-            ? safeModule.resume_generation_strategy
-            : {};
-        const fallbackActions = buildFallbackRecommendationActions(context);
-        const actions = Array.isArray(safeModule.priority_actions) && safeModule.priority_actions.length
-            ? safeModule.priority_actions.filter(Boolean).slice(0, 5)
-            : fallbackActions;
-        // No summary line here: the role is in Role Fit, the priority is the first
-        // row below, and the keywords are in the strategy card.
-        setText("recommendationPlanBadge", safeModule.status === "ready" ? "Ready for user action" : "Generated from analysis");
-
-        renderKeywordPills(
-            "resumeStrategyKeywordList",
-            strategy.keyword_targets || context.missingKeywords || [],
-            "No priority keyword gaps.",
-            "bg-error-container text-on-error-container"
-        );
-        renderKeywordPills(
-            "resumeStrategyEvidenceList",
-            strategy.evidence_to_keep || context.matchedSignals || [],
-            "No matched evidence detected yet.",
-            "bg-secondary-container/20 text-on-secondary-container"
-        );
-
-        if (!actionList) {
-            return;
-        }
-        if (!actions.length) {
-            actionList.innerHTML =
-                '<article class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 text-sm text-on-surface-variant">' +
-                    'Recommendation actions will appear after analysis.' +
-                '</article>';
-            syncCollapseToggle("priorityActionList", false);
-            return;
-        }
-
-        // Rows start closed (number and title only) unless the plan is expanded.
-        const openAttribute = isCollapseTargetOpen("priorityActionList") ? " open" : "";
-        actionList.innerHTML = actions.map((item, index) => {
-            const priority = Number(item.priority || index + 1);
-            const category = String(item.category || "recommendation").replace(/_/g, " ");
-            const keywords = Array.isArray(item.keywords) ? item.keywords.filter(Boolean).slice(0, 4) : [];
-            const keywordMarkup = keywords.length
-                ? '<div class="mt-4 flex flex-wrap gap-1.5">' + keywords.map((keyword) => (
-                    '<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary text-[11px] font-bold">' + escapeHtml(keyword) + '</span>'
-                )).join("") + '</div>'
-                : "";
-            return (
-                '<article class="priority-action rounded-xl border border-outline-variant/60 bg-surface-container-lowest">' +
-                    '<details class="priority-action-details report-collapse-item"' + openAttribute + '>' +
-                        '<summary class="priority-action-summary">' +
-                            '<span class="priority-action-number bg-primary text-on-primary">' + escapeHtml(priority) + '</span>' +
-                            '<h3 class="priority-action-title text-primary"><small>' + escapeHtml(category) + '</small><span>' + escapeHtml(item.title || "Recommendation action") + '</span></h3>' +
-                            '<svg class="priority-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-                        '</summary>' +
-                        '<div class="priority-action-body">' +
-                            (item.adaptive && item.progress_note ? '<em class="action-progress-note">' + escapeHtml(item.progress_note) + '</em>' : "") +
-                            '<p class="mt-3 text-sm text-on-surface-variant leading-relaxed">' + escapeHtml(item.detail || "Review this part of the resume.") + '</p>' +
-                            '<p class="mt-3 text-sm font-semibold text-primary leading-relaxed">' + escapeHtml(item.action || "Apply this improvement before exporting the resume.") + '</p>' +
-                            keywordMarkup +
-                        '</div>' +
-                    '</details>' +
-                '</article>'
-            );
-        }).join("");
-        syncCollapseToggle("priorityActionList", true);
+    // Every edit a result asks for, in priority order, in one numbered list under
+    // "Start here" (the backend sends up to 5). The heading counts them.
+    const MAX_EDITS = 5;
+    function getPriorityActions(module) {
+        return Array.isArray(module && module.priority_actions)
+            ? module.priority_actions.filter((item) => item && (item.action || item.title || item.detail)).slice(0, MAX_EDITS)
+            : [];
     }
 
     function formatProgressPoints(value) {
@@ -3422,12 +3274,6 @@ Download PDF
         if (!Number.isFinite(numeric)) return "—";
         const rounded = Math.round(numeric * 10) / 10;
         return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-    }
-
-    function formatProgressDate(value) {
-        const date = value ? new Date(value) : null;
-        if (!date || Number.isNaN(date.getTime())) return "";
-        return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     }
 
     function buildProgressChips(items, tone, emptyText) {
@@ -3457,41 +3303,37 @@ Download PDF
         syncCollapseToggle("reportProgressBody", Boolean(progress.available));
         if (!progress.available) {
             meta.innerHTML = role ? '<span>' + escapeHtml("First check for " + role) + '</span>' : "";
+            meta.hidden = !role;
             body.innerHTML = '<p class="report-progress-summary">' + escapeHtml("Edit your resume, then check it again with the same role. This card will show what improved and what is still missing.") + '</p>';
             return;
         }
 
-        const checkedOn = formatProgressDate(progress.previous_checked_at);
-        meta.innerHTML =
-            '<span>' + escapeHtml("Check " + (Number(progress.check_number) || 2) + " for " + (role || "this role")) + '</span>' +
-            (checkedOn ? '<span>' + escapeHtml("Compared with your check on " + checkedOn) + '</span>' : "");
+        // Less text: no check-number/date line (the eyebrow already says "Since your
+        // last check"), no sentence repeating the numbers and the "Now shown" words,
+        // and no per-part +points line. The numbers, bar and two lists say it all.
+        meta.innerHTML = "";
+        meta.hidden = true;
 
         const change = Number(progress.score_change) || 0;
         const trend = ["improved", "declined", "unchanged"].includes(progress.trend) ? progress.trend : "unchanged";
         const deltaText = trend === "unchanged"
             ? "About the same"
             : (change > 0 ? "+" : "-") + formatProgressPoints(Math.abs(change)) + " points";
-        const components = Array.isArray(progress.components)
-            ? progress.components.filter((item) => item && Number(item.change))
-            : [];
-        const componentMarkup = components.length
-            ? '<p class="report-progress-components">' + components.map((item) => (
-                '<span><span>' + escapeHtml(item.label || item.key || "") + '</span> <strong>' +
-                escapeHtml((Number(item.change) > 0 ? "+" : "") + Number(item.change)) + '</strong></span>'
-            )).join("") + '</p>'
-            : "";
         const atsFixed = Array.isArray(progress.ats_issues_fixed) ? progress.ats_issues_fixed : [];
         const atsOpen = (Array.isArray(progress.ats_issues_still_open) ? progress.ats_issues_still_open : [])
             .concat(Array.isArray(progress.ats_issues_new) ? progress.ats_issues_new : []);
         const lost = Array.isArray(progress.keywords_no_longer_found) ? progress.keywords_no_longer_found.filter(Boolean) : [];
 
-        // A 0-100 bar: blue up to the lower of the two scores (what both checks
-        // share), then the change - green if the score went up, red if it fell.
+        // A 0-100 bar filled up to the lower of the two scores (what both checks
+        // share), then the change: a deeper shade if the score went up, red stripes
+        // if it fell. Its colour follows the new score: green from 60, amber 30-59,
+        // red under 30.
         const fromScore = clampPercent(Number(progress.previous_score) || 0);
         const toScore = clampPercent(Number(progress.current_score) || 0);
         const keptScore = Math.min(fromScore, toScore);
+        const level = toScore >= 60 ? "good" : toScore >= 30 ? "fair" : "low";
         const track =
-            '<div class="progress-track" role="img" aria-label="' + escapeHtml("Score moved from " + formatProgressPoints(progress.previous_score) + " to " + formatProgressPoints(progress.current_score) + " out of 100") + '"' +
+            '<div class="progress-track" data-level="' + level + '" role="img" aria-label="' + escapeHtml("Score moved from " + formatProgressPoints(progress.previous_score) + " to " + formatProgressPoints(progress.current_score) + " out of 100") + '"' +
                 ' style="--kept:' + keptScore + '%;--change:' + Math.abs(toScore - fromScore) + '%">' +
                 '<span class="progress-track-kept"></span>' +
                 '<span class="progress-track-change" data-trend="' + trend + '"></span>' +
@@ -3519,8 +3361,6 @@ Download PDF
                 '</div>' +
                 track +
             '</div>' +
-            '<p class="report-progress-summary">' + escapeHtml(progress.summary || "") + '</p>' +
-            componentMarkup +
             '<div class="progress-ledger">' +
                 '<section><h3 class="progress-ledger-title" data-tone="good">' + escapeHtml("Better now") + '</h3><ul>' + better + '</ul></section>' +
                 '<section><h3 class="progress-ledger-title" data-tone="warn">' + escapeHtml("Still to do") + '</h3><ul>' + toDo + '</ul></section>' +
@@ -3557,12 +3397,11 @@ Download PDF
     function renderQuickActions(recommendationModule, missingKeywords, qualityCriteria) {
         const list = document.getElementById("quickActionList");
         if (!list) return;
-        const actions = Array.isArray(recommendationModule && recommendationModule.priority_actions)
-            ? recommendationModule.priority_actions.filter((item) => item && (item.action || item.title || item.detail))
-            : [];
-        // Keyword edits say "add them" or "these terms", so the card lists the words it means.
+        const heading = document.getElementById("quickActionsTitle");
+        const actions = getPriorityActions(recommendationModule);
+        // Keyword edits say "add them" or "these terms", so the row lists the words it means.
         const keywordCategories = new Set(["keyword_gap", "ats_wording"]);
-        const quickActions = actions.slice(0, 3).map((item) => ({
+        const quickActions = actions.map((item) => ({
             title: String(item.title || "Review this finding"),
             detail: String(item.action || item.detail || ""),
             note: item.adaptive ? String(item.progress_note || "") : "",
@@ -3570,26 +3409,35 @@ Download PDF
                 ? item.keywords.filter(Boolean).slice(0, 4).map(String)
                 : []
         }));
-        const seen = new Set(quickActions.map((item) => item.detail.toLowerCase()));
-        const addAction = (title, detail) => {
-            const cleanDetail = String(detail || "").trim();
-            if (!cleanDetail || quickActions.length >= 3 || seen.has(cleanDetail.toLowerCase())) return;
-            seen.add(cleanDetail.toLowerCase());
-            quickActions.push({ title, detail: cleanDetail });
-        };
-        if (Array.isArray(missingKeywords) && missingKeywords.length) {
-            addAction("Review missing role terms", "Check whether you can truthfully demonstrate " + missingKeywords.slice(0, 3).join(", ") + " in a project or experience bullet.");
+        // Results saved before the edit list existed build theirs from the
+        // missing words and the ATS checks that did not pass.
+        if (!Array.isArray(recommendationModule && recommendationModule.priority_actions)) {
+            const seen = new Set();
+            const addAction = (title, detail) => {
+                const cleanDetail = String(detail || "").trim();
+                if (!cleanDetail || quickActions.length >= MAX_EDITS || seen.has(cleanDetail.toLowerCase())) return;
+                seen.add(cleanDetail.toLowerCase());
+                quickActions.push({ title, detail: cleanDetail });
+            };
+            if (Array.isArray(missingKeywords) && missingKeywords.length) {
+                addAction("Review missing role terms", "Check whether you can truthfully demonstrate " + missingKeywords.slice(0, 3).join(", ") + " in a project or experience bullet.");
+            }
+            (Array.isArray(qualityCriteria) ? qualityCriteria : []).forEach((item) => {
+                if (item && item.status !== "pass") addAction(String(item.title || "Improve ATS format"), item.suggestion || item.detail);
+            });
         }
-        (Array.isArray(qualityCriteria) ? qualityCriteria : []).forEach((item) => {
-            if (item && item.status !== "pass") addAction(String(item.title || "Improve ATS format"), item.suggestion || item.detail);
-        });
         if (!quickActions.length) {
-            list.innerHTML = '<p class="text-sm text-on-surface-variant">This analysis did not return prioritized edits. Review the detailed findings below.</p>';
+            // Nothing left to fix: say well done instead of showing an empty list.
+            if (heading) heading.textContent = "Great work! Nothing to fix.";
+            list.innerHTML = '<div class="quick-done"><span class="quick-done-mark" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
+                '</span><p class="quick-done-text">This check found no edits for this role. Keep adding new projects and results.</p></div>';
             syncCollapseToggle("quickActionList", false);
+            playFlowList(list);
             return;
         }
-        // A numbered timeline (1, 2, 3 on one line). Phones start with the number
-        // and title only; tap an edit (or Show details) for how to do it.
+        // A numbered timeline (1, 2, 3 ... on one line). Phones start with the
+        // number and title only; tap an edit (or Show details) for how to do it.
         const openAttribute = isCollapseTargetOpen("quickActionList") ? " open" : "";
         list.innerHTML = quickActions.map((item, index) => (
             '<article class="quick-edit"><details class="quick-edit-details report-collapse-item"' + openAttribute + '>' +
@@ -3609,7 +3457,7 @@ Download PDF
         )).join("");
         syncCollapseToggle("quickActionList", true);
         playFlowList(list);
-        const heading = document.getElementById("quickActionsTitle");
+        // The heading says how many edits there are: "Your next edit", "Your next 4 edits".
         if (heading) heading.textContent = quickActions.length === 1 ? "Your next edit" : "Your next " + quickActions.length + " edits";
     }
 
@@ -4193,7 +4041,7 @@ Download PDF
             text: band.text + contextText,
             formula: componentText,
             components,
-            employment: employmentText.trim(),
+            // The downloaded report keeps the title/timeline note; the on-screen fold does not.
             method: (formulaSentence + employmentText).trim()
         };
     }
@@ -5046,9 +4894,7 @@ Download PDF
             return;
         }
 
-        const targets = Array.from(content.querySelectorAll(
-            ".report-section, .priority-action-grid article"
-        ));
+        const targets = Array.from(content.querySelectorAll(".report-section"));
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (!entry.isIntersecting) return;
@@ -5061,9 +4907,6 @@ Download PDF
             element.classList.add("report-reveal");
             if (element.classList.contains("report-section")) {
                 element.dataset.revealSide = index % 2 ? "left" : "right";
-            }
-            if (element.matches(".priority-action-grid article")) {
-                element.style.transitionDelay = String((index % 3) * 75) + "ms";
             }
         });
         requestAnimationFrame(() => targets.forEach((element) => observer.observe(element)));
@@ -5170,7 +5013,6 @@ Download PDF
         }
         document.getElementById("noAnalysisState").hidden = true;
         document.getElementById("reportContent").hidden = false;
-        document.getElementById("reportSampleBanner").hidden = !sampleRequested;
         setText("reportEyebrow", sampleRequested ? "Sample report · fictional data" : "Your resume report");
         setText("reportTitle", sampleRequested ? "A sample report, clearly explained." : "Your resume, clearly reviewed.");
 
@@ -5222,11 +5064,8 @@ Download PDF
             missingKeywords,
             overallScore: scoreOutOf100
         });
-        // The matched words live in the Overview and Improve sections, so the hero
-        // only names the role.
-        setText("reportSummaryRole", humanReviewRequired
-            ? "The evidence for " + (selectedRole || recommendedRole || "this role") + " needs human review. Use the findings below as guidance for your next edit."
-            : "Compared with " + recommendedRole + ". Start with the suggested edits below.");
+        // No line under the hero title: the compared role is named in the Overview,
+        // and a result that needs human review is labelled there and in the role badge.
 
         const overallScore = document.getElementById("overallScore");
         const aiSummary = document.getElementById("aiSummary");
@@ -5263,7 +5102,6 @@ Download PDF
                 '<li><span>' + escapeHtml(part.name) + ' <small>' + escapeHtml(part.weight) + '</small></span><strong>' + escapeHtml(part.score) + '</strong></li>'
             )).join("");
         }
-        setText("scoreFormulaText", scoreExplanation.employment);
 
         setText("submissionFileNameDisplay", uploadedResumeName || "No resume selected");
         setText("submissionFileTypeDisplay", fileType);
@@ -5413,12 +5251,6 @@ Download PDF
             setGeneratedResumeStatus("Resume drafting is available after you analyze your own resume. This report uses fictional sample data.");
         }
         renderTopRoleMatches(topRoleMatches, guidanceContext);
-        renderRecommendationPlan(recommendationModule, {
-            recommendedRole,
-            matchedSignals,
-            missingKeywords,
-            structuredFeedback
-        });
         renderQuickActions(recommendationModule, missingKeywords, qualityCriteria);
         renderProgress(result.progress);
         renderRelatedSkills(jobAnalysis.semantic_matches);

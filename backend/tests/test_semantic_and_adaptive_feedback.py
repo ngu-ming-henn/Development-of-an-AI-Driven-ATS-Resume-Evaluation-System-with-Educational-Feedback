@@ -403,6 +403,7 @@ class AnalyzeEndpointProgressTests(unittest.TestCase):
             stack.enter_context(patch.object(app_module, "get_authenticated_session_user", return_value={"id": 7}))
             stack.enter_context(patch.object(app_module, "should_enforce_extra_rate_limits", return_value=False))
             stack.enter_context(patch.object(app_module, "extract_resume_text", return_value=("resume text", {"file_type": "pdf"})))
+            stack.enter_context(patch.object(app_module, "assess_resume_document", return_value={"is_resume": True}))
             stack.enter_context(patch.object(app_module, "resolve_database_job_description", return_value=None))
             stack.enter_context(patch.object(app_module, "rank_database_role_matches", return_value=[]))
             stack.enter_context(patch.object(app_module, "pick_recommended_database_job", return_value=(None, None, None)))
@@ -441,6 +442,7 @@ class AnalyzeEndpointProgressTests(unittest.TestCase):
             stack.enter_context(patch.object(app_module, "get_authenticated_session_user", return_value={"id": 7}))
             stack.enter_context(patch.object(app_module, "should_enforce_extra_rate_limits", return_value=False))
             stack.enter_context(patch.object(app_module, "extract_resume_text", return_value=("resume text", {"file_type": "pdf"})))
+            stack.enter_context(patch.object(app_module, "assess_resume_document", return_value={"is_resume": True}))
             stack.enter_context(patch.object(app_module, "resolve_database_job_description", return_value=None))
             stack.enter_context(patch.object(app_module, "rank_database_role_matches", return_value=[]))
             stack.enter_context(patch.object(app_module, "pick_recommended_database_job", return_value=(None, None, None)))
@@ -482,7 +484,7 @@ class FrontendWiringTests(unittest.TestCase):
         self.assertIn("buildReportRelatedSkillsSection(report.semanticMatches)", page)
         self.assertIn("semanticMatches: Array.isArray(jobAnalysis.semantic_matches)", page)
         self.assertIn('progress: result.progress && typeof result.progress === "object"', page)
-        # Keyword edits in "Your next 3 edits" list the words that "add them" refers to.
+        # Keyword edits in "Your next edits" list the words that "add them" refers to.
         self.assertIn('const keywordCategories = new Set(["keyword_gap", "ats_wording"]);', page)
         self.assertIn('<ul class="quick-keywords">', page)
 

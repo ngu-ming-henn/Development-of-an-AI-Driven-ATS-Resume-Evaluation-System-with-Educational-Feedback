@@ -2,8 +2,8 @@
 
 - Every page links the blue "U" icon (tab, old browsers, phone home screen) and
   the server returns the three files.
-- The report shows each block in its own shape: a striped sample ribbon, a
-  0-100 track and two plain lists for progress, numbered timelines for the next
+- The report shows each block in its own shape: a 0-100 track and two plain
+  lists for progress, numbered timelines for the next
   edits and the improvement plan, a ranked bar chart for the Top 3 roles and a
   one-line role route.
 
@@ -69,9 +69,9 @@ class SiteIconTests(unittest.TestCase):
 class ReportShapeTests(unittest.TestCase):
     def test_progress_is_a_track_and_two_lists(self):
         progress = function_source("renderProgress")
-        self.assertIn('<div class="progress-track" role="img"', progress)
-        # Filled bar: blue up to the score both checks share, then the change
-        # (green gained / red lost). No dots to decode.
+        self.assertIn('<div class="progress-track" data-level="\' + level + \'" role="img"', progress)
+        # Filled bar: up to the score both checks share, then the change (deeper
+        # shade gained / red lost). No dots to decode.
         self.assertIn("--kept:' + keptScore + '%;--change:' + Math.abs(toScore - fromScore) + '%", progress)
         self.assertIn('<span class="progress-track-kept"></span>', progress)
         self.assertIn('<span class="progress-track-change" data-trend="\' + trend + \'"></span>', progress)
@@ -85,12 +85,12 @@ class ReportShapeTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(f'"{label}": "{malay}"', COMMON)
 
-    def test_edits_and_plan_are_numbered_timelines(self):
+    def test_edits_are_a_numbered_timeline(self):
         quick = function_source("renderQuickActions")
         self.assertIn('<span class="quick-edit-number" aria-hidden="true">\' + (index + 1) + \'</span>', quick)
         self.assertNotIn("/ EDIT", quick)
-        self.assertIn(".report-quick-list article:not(:last-child)::before, .priority-action-grid > .priority-action:not(:last-child)::before", REPORT)
-        self.assertIn(".report-quick-list, #priorityActionList.priority-action-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }", REPORT)
+        self.assertIn('.report-quick-list article:not(:last-child)::before { content: "";', REPORT)
+        self.assertIn(".report-quick-list { grid-template-columns: minmax(0, 1fr); gap: 0; }", REPORT)
 
     def test_top_roles_are_a_ranked_bar_chart(self):
         roles = REPORT.split("function renderTopRoleMatches", 1)[1].split("\n    function ", 1)[0]
@@ -102,11 +102,12 @@ class ReportShapeTests(unittest.TestCase):
         self.assertIn(".role-match-grid { grid-template-columns: minmax(0, 1fr); gap: 0;", REPORT)
 
     def test_report_top_has_no_cards_and_a_full_width_band(self):
-        # Sample notice, score, progress and next edits sit in one open area.
+        # Title (with the sample label), score, progress and next edits sit in one open area.
         top = REPORT[REPORT.index('<div class="report-top">'):REPORT.index('<nav class="report-tabs"')]
-        for block in ('id="reportSampleBanner"', 'class="report-hero"', 'id="reportProgress"', 'class="report-quick"'):
+        for block in ('id="reportEyebrow"', 'class="report-hero"', 'id="reportProgress"', 'class="report-quick"'):
             self.assertIn(block, top)
-        self.assertIn("padding: 0; border: 0; border-radius: 0; background: none; color: #16466f;", REPORT)
+        # The sample pill repeated the line above the title, so it is gone.
+        self.assertNotIn("report-sample-banner", REPORT)
         self.assertIn(".report-progress, .report-quick { margin: 0; padding: clamp(1.75rem,3.5vw,2.5rem) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }", REPORT)
         self.assertIn("overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }", REPORT)
         # No side line between the title and the score.
