@@ -304,6 +304,82 @@ class EducationTests(unittest.TestCase):
             ],
         )
 
+    def test_malay_school_names_campus_pngk_and_muet(self):
+        text = (
+            "ACADEMIC HISTORY\n"
+            "Diploma in Computer Science September 2024 - Present\n"
+            "Universiti Example Malaysia (UEM)\n\n"
+            "Kota Samarahan Campus, Sarawak\n\n"
+            "PNGK: 3.36\n"
+            "Malaysian University English Test (MUET) Band 4\n\n"
+            "Sijil Pelajaran Malaysia (SPM) Jan 2019 - March 2024\n"
+            "Sek. Men. Kebangsaan Example Town\n"
+        )
+        education = app_module.parse_structured_resume_sections(text)["education"]
+
+        self.assertEqual(
+            [(entry["credential"], entry["institution"], entry["grade"]) for entry in education],
+            [
+                ("Diploma in Computer Science", "Universiti Example Malaysia (UEM), Kota Samarahan Campus, Sarawak", "PNGK: 3.36"),
+                ("Sijil Pelajaran Malaysia (SPM)", "Sek. Men. Kebangsaan Example Town", ""),
+            ],
+        )
+        # MUET is a detail of the diploma, not another university.
+        self.assertEqual(education[0]["details"], ["Malaysian University English Test (MUET) Band 4."])
+
+    def test_tilde_ranges_leading_years_and_date_line_leftovers(self):
+        text = (
+            "EDUCATION\n"
+            "BACHELOR DEGREE OF COMPUTER SCIENCE\n"
+            "Universiti Example Malaysia (UEM), Example Town\n"
+            "2024.Now | CGPA 3.48 (8 Semesters)\n\n"
+            "DIPLOMA IN COMPUTER SCIENCE\n"
+            "Universiti Example Malaysia (UEM), Example Town\n"
+            "2020 ~ 2022 | CGPA 3.34\n\n"
+            "SIJIL PELAJARAN MALAYSIA (SPM)\n"
+            "2016 | SMK Example Town\n"
+        )
+        education = app_module.parse_structured_resume_sections(text)["education"]
+
+        self.assertEqual(
+            [(entry["credential"], entry["institution"], entry["dates"]) for entry in education],
+            [
+                ("Bachelor Degree of Computer Science", "Universiti Example Malaysia (UEM), Example Town", ""),
+                ("Diploma in Computer Science", "Universiti Example Malaysia (UEM), Example Town", "2020 - 2022"),
+                ("Sijil Pelajaran Malaysia (SPM)", "SMK Example Town", "2016"),
+            ],
+        )
+
+    def test_school_is_kept_when_the_education_section_cannot_be_split(self):
+        # Two columns printed side by side: `EDUCATION SKILLS` and interleaved lines.
+        text = (
+            "NUR EXAMPLE\nnur.example@gmail.com | 012-345 6789\n"
+            "EDUCATION SKILLS\n"
+            "Diploma in Information Technology * Teamwork\n"
+            "Politeknik Example | Expected Graduation: 2027 * Time Management\n"
+            "Sijil Pelajaran Malaysia (SPM)\n"
+            "SMK Example, Example Town, Sarawak | 2023\n"
+            "PROJECTS\nCampus Event App\n"
+            "Built a mobile app for students to register for campus events using Flutter and Firebase.\n"
+        )
+        education = build_draft(text)["sections"]["education"]
+        self.assertIn("Sijil Pelajaran Malaysia (SPM) - SMK Example, Example Town, Sarawak (2023).", education)
+
+    def test_school_level_lines_prefer_the_qualification_over_a_passing_mention(self):
+        lines = app_module.extract_school_level_education_lines(
+            "SPM leaver seeking an internship\n"
+            "MALAYSIAN CERTIFICATE OF EDUCATION (SPM)\n"
+            "2016 | SMK Example Town\n"
+            "Example High School\n2012 - 2014\nUnified Examination Certificate (UEC)\n"
+        )
+        self.assertEqual(
+            lines,
+            [
+                "Malaysian Certificate of Education (SPM) - SMK Example Town (2016).",
+                "Unified Examination Certificate (UEC) - Example High School (2012 - 2014).",
+            ],
+        )
+
     def test_town_comma_needs_a_full_school_name(self):
         add_comma = app_module.add_education_town_comma
         self.assertEqual(add_comma("Universiti Malaysia Sarawak Kota Samarahan, Sarawak"), "Universiti Malaysia Sarawak, Kota Samarahan, Sarawak")
