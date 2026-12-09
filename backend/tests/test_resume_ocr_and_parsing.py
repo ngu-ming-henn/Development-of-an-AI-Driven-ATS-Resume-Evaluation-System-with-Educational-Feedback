@@ -359,7 +359,8 @@ class SectionParsingTests(unittest.TestCase):
         self.assertEqual(education[0]["details"], ["Expected graduation: 2027."])
         self.assertEqual(education[1]["grade"], "CGPA: 2.33")
         self.assertEqual(education[1]["details"], ["MUET: Band 3.5."])
-        self.assertEqual(education[2]["details"], ["Result: 1 A 2 B 5 C."])
+        # SPM grades are written `1A 2B 5C`, as on the result slip.
+        self.assertEqual(education[2]["details"], ["Result: 1A 2B 5C."])
 
     def test_training_lines_are_grouped_into_whole_items(self):
         parse = app_module.parse_structured_certification_lines
@@ -396,8 +397,9 @@ class SectionParsingTests(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.assertEqual(detect(heading), "experience")
         self.assertTrue(app_module.has_explicit_experience_section("SKILLS\nPython\nEXPERIENCES\nMentor, 2025"))
-        self.assertEqual(detect("CO-CURICULLUM ACTIVITIES"), "other")
-        self.assertEqual(detect("EXTRA-CURICULLAR ACTIVITIES"), "other")
+        # Activities have their own section in the draft (Leadership & Activities).
+        self.assertEqual(detect("CO-CURICULLUM ACTIVITIES"), "activities")
+        self.assertEqual(detect("EXTRA-CURICULLAR ACTIVITIES"), "activities")
 
     def test_experiences_heading_gives_an_experience_entry(self):
         text = (

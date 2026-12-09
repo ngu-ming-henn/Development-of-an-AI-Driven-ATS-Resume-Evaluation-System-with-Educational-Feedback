@@ -6548,6 +6548,15 @@ def sanitize_resume_text_artifacts(value: str) -> str:
         0x201D: ord('"'),
         0x2013: ord("-"),
         0x2014: ord("-"),
+        # Full-width punctuation from Chinese input methods: `（HONS)`.
+        0xFF08: ord("("),
+        0xFF09: ord(")"),
+        0xFF0C: ord(","),
+        0xFF1A: ord(":"),
+        0xFF1B: ord(";"),
+        0xFF0F: ord("/"),
+        0xFF5C: ord("|"),
+        0x3000: ord(" "),
     })
     ligature_replacements = {
         "\ufb00": "ff",
@@ -6657,7 +6666,10 @@ def clean_resume_source_text(value: str) -> str:
     cleaned = sanitize_resume_text_artifacts(cleaned)
     cleaned = re.sub(r"\bM\s*4\s+FOOD\b", "M4FOOD", cleaned, flags=re.I)
     cleaned = re.sub(r"\bA\s+I\b", "AI", cleaned)
-    cleaned = re.sub(r"(?<=[A-Za-z])\s+-\s+(?=[A-Za-z])", "-", cleaned)
+    # `Android - based` is one word, but `FITZO - Virtual Clothing App` names two
+    # things, and a `- ` that starts the next line is a bullet, so neither a capital
+    # after the dash nor a line break is closed up (`storage` + `- Developed`).
+    cleaned = re.sub(r"(?<=[A-Za-z])[ \t]+-[ \t]+(?=[a-z])", "-", cleaned)
     cleaned = re.sub(r"\s+:\s*", ": ", cleaned)
     cleaned = re.sub(r"\(\s+", "(", cleaned)
     cleaned = re.sub(r"\s+\)", ")", cleaned)
@@ -7199,6 +7211,12 @@ def compact_resume_link_text(line: str) -> str:
     return url
 
 
+RESUME_WRAPPED_LINK_PATTERN = re.compile(
+    r"((?i:linkedin\.com|github\.com)/[\w./-]*[-/_])[ \t]*\r?\n[ \t]*([a-z0-9][a-z0-9_-]*)(?=[ \t]*(?:$|[|,]))",
+    re.M,
+)
+
+
 RESUME_EMAIL_NAME_STOP_WORDS = frozenset({"resume", "final", "updated", "latest", "curriculum", "vitae", "template"})
 
 
@@ -7246,10 +7264,12 @@ def extract_resume_contact(
         if reference_email and resume_email_matches_names(reference_email, [resume_name, *hints]):
             email = reference_email
             phone = phone or extract_resume_phone(reference_text, email)
-    link_scan_text = own_text
+    # Word wraps a long profile link at a hyphen or slash, leaving
+    # `linkedin.com/in/daniel-ong-` on one line and `example` alone on the next.
+    link_scan_text = RESUME_WRAPPED_LINK_PATTERN.sub(r"\1\2", own_text)
     compact_link_lines = [
         compacted
-        for line in own_text.splitlines()
+        for line in link_scan_text.splitlines()
         if (compacted := compact_resume_link_text(line))
     ]
     if compact_link_lines:
@@ -7298,12 +7318,29 @@ def extract_resume_contact(
     }
 
 
+RESUME_SENTENCE_MAX_LENGTH = 320
+
+
+def shorten_resume_sentence(text: str, max_length: int = RESUME_SENTENCE_MAX_LENGTH) -> str:
+    """Cut an over-long run of text at a sentence or clause end, never mid-word with `...`."""
+
+    if len(text) <= max_length:
+        return text
+    window = text[:max_length]
+    sentence_ends = [match.end() for match in re.finditer(r"[.!?](?=\s+[A-Z])", window)]
+    if sentence_ends and sentence_ends[-1] >= 80:
+        return window[: sentence_ends[-1]]
+    clause_ends = [match.start() for match in re.finditer(r"[,;](?=\s)", window)]
+    if clause_ends and clause_ends[-1] >= 80:
+        return window[: clause_ends[-1]]
+    return window.rsplit(" ", 1)[0]
+
+
 def clean_resume_sentence(sentence: str) -> str:
     cleaned = sanitize_resume_text_artifacts(sentence)
     cleaned = normalize_text(re.sub(r"^[\-\*\d.)\s]+", "", cleaned or ""))
     cleaned = re.sub(r"\s+[,;:.]", lambda match: match.group(0).strip(), cleaned)
-    if len(cleaned) > 220:
-        cleaned = cleaned[:217].rstrip(" ,;:.") + "..."
+    cleaned = shorten_resume_sentence(cleaned).rstrip(" ,;:")
     if cleaned and cleaned[-1] not in ".!?":
         cleaned += "."
     return cleaned
@@ -7591,10 +7628,13 @@ def split_resume_statement_parts(text: str) -> list[str]:
         if is_resume_section_heading(line):
             flush_buffer()
             continue
-        if buffer and starts_new_statement.search(line):
+        # A line that starts in lower case continues the sentence above it, so
+        # a long sentence is never cut into a piece that starts mid-sentence.
+        continues_sentence = line[:1].islower()
+        if buffer and not continues_sentence and (starts_new_statement.search(line) or len(buffer) >= 240):
             flush_buffer()
         buffer = (buffer + " " + line).strip() if buffer else line
-        if re.search(r"[.!?]$", line) or len(buffer) >= 240:
+        if re.search(r"[.!?]$", line) or len(buffer) >= 600:
             flush_buffer()
 
     flush_buffer()
@@ -7680,6 +7720,9 @@ def extract_resume_evidence_sentences(resume_text: str, keywords: list[str], lim
         if normalized_sentence.startswith(
             (
                 "computer science student",
+                # The summary this generator writes, when a draft is uploaded again.
+                "computer science candidate targeting",
+                "background includes",
                 "latest cgpa",
                 "possesses ",
                 "profile ",
@@ -7853,8 +7896,16 @@ RESUME_SECTION_HEADING_ALIASES: dict[str, tuple[str, ...]] = {
     ),
     "projects": (
         "academic projects",
+        "academic works",
+        "capstone project",
+        "capstone projects",
         "course projects",
         "featured projects",
+        "final year project fyp",
+        "final year projects",
+        "fyp",
+        "projects academic works",
+        "projects and academic works",
         "key projects",
         "notable projects",
         "personal projects",
@@ -7880,9 +7931,13 @@ RESUME_SECTION_HEADING_ALIASES: dict[str, tuple[str, ...]] = {
         "technical stack",
     ),
     "certifications": (
+        "awards and certifications",
         "certificates",
+        "certificates and awards",
         "certification",
         "certifications",
+        "certifications and achievements",
+        "certifications and awards",
         "certifications and training",
         "certifications training",
         "certifications and courses",
@@ -7906,26 +7961,51 @@ RESUME_SECTION_HEADING_ALIASES: dict[str, tuple[str, ...]] = {
     "achievements": (
         "achievement",
         "achievements",
+        "achievements and competitions",
         "awards",
         "achievements and awards",
         "achievements and leadership",
         "awards and achievements",
+        "awards and competitions",
         "awards and honors",
         "awards and honours",
+        "competitions",
+        "competitions and achievements",
+        "competitions and activities",
+        "competitions and awards",
+        "competitions and hackathons",
+        "contests",
+        "hackathon and activities",
+        "hackathons",
+        "hackathons and activities",
+        "hackathons and competitions",
         "honors",
         "honors and awards",
         "honours",
     ),
-    "other": (
+    # Leadership, clubs and volunteering: shown in the draft, but not counted as
+    # a resume section by the resume check (event posters use these words too).
+    "activities": (
         "activities",
+        "activities and leadership",
+        "co curricular activities",
+        "extracurricular activities",
+        "leadership",
+        "leadership and activities",
+        "leadership and involvement",
+        "leadership experience",
+        "volunteer experience",
+        "volunteering",
+    ),
+    "other": (
         "additional information",
         "availability",
-        "co curricular activities",
+        "availability and graduation",
         "contact",
         "contact details",
         "contact info",
         "contact information",
-        "extracurricular activities",
+        "graduation",
         "internship availability",
         "personal details",
         "personal information",
@@ -7936,15 +8016,12 @@ RESUME_SECTION_HEADING_ALIASES: dict[str, tuple[str, ...]] = {
         "interests",
         "language",
         "languages",
-        "leadership",
         "my contact",
         "other",
         "portfolio",
         "previous experience",
         "referees",
         "references",
-        "volunteer experience",
-        "volunteering",
     ),
 }
 RESUME_SECTION_HEADING_LOOKUP = {
@@ -7961,7 +8038,16 @@ RESUME_SECTION_HEADING_COMPACT_LOOKUP = {
 }
 # One-word headings that are also ordinary words; a wrapped line such as
 # `Training` only counts as a heading when it is written in capitals.
-RESUME_UPPERCASE_ONLY_HEADINGS = {"courses": "certifications", "training": "certifications"}
+RESUME_UPPERCASE_ONLY_HEADINGS = {
+    "courses": "certifications",
+    "training": "certifications",
+    # `Final Year` + `Project) | Sole Researcher` wraps inside a project title, so
+    # these only start a section in capitals.
+    "competition": "achievements",
+    "final year project": "projects",
+    "hackathon": "achievements",
+    "project": "projects",
+}
 RESUME_MONTH_PATTERN = (
     r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
     r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
@@ -7983,7 +8069,7 @@ RESUME_SINGLE_DATE_PATTERN = re.compile(
 RESUME_TEMPLATE_TIP_PATTERN = re.compile(r"^tips?\s+(?:to|for)\s+(?:the\s+)?job\s*-?\s*seekers?\b", re.I)
 # A lone year that ends a header line, as in `MASLEE EXPRESS 2022`.
 RESUME_TRAILING_YEAR_PATTERN = re.compile(r"(?<![\d/-])\b(?:19|20)\d{2}\s*$")
-RESUME_BULLET_MARKER_PATTERN = re.compile(r"^(?:[-*+•·«»]|¢«?|©|®|(?:e¢?|o)(?=\s+(?:=\s+)?[A-Z]))\s+(?:=\s+)?")
+RESUME_BULLET_MARKER_PATTERN = re.compile(r"^(?:[-*+•·«»▪◦]|¢«?|©|®|(?:e¢?|o)(?=\s+(?:=\s+)?[A-Z0-9]))\s+(?:=\s+)?")
 # Some PDFs, and every OCR pass, read the round bullet glyph as `e`, `¢`, or `«`.
 # A lone `e`/`¢`/`«` followed by a capitalised word is never normal prose, so it
 # marks the start of another bullet even in the middle of a line.
@@ -8028,7 +8114,9 @@ EDUCATION_CREDENTIAL_PATTERN = re.compile(
     r"(?<![A-Za-z])(?:bachelor(?:'?s)?|master(?:'?s)?|diploma|doctor(?:ate)?|ph\.?\s?d|"
     r"associate(?:'?s)?\s+(?:of|degree|in)|foundation\s+(?:in|of|studies)|certificate|degree|"
     r"b\.\s?(?:sc|s|a|eng|tech|comp)\.?|m\.\s?(?:sc|s|a|eng|tech)\.?|bsc|msc|beng|meng|mba|stpm|spm|"
-    r"a-?\s?levels?|o-?\s?levels?|igcse|matriculation|sijil|pre-?university)(?![A-Za-z])",
+    r"a-?\s?levels?|o-?\s?levels?|igcse|matriculation|sijil|pre-?university|"
+    # Secondary-school streams: `Art Stream`, `Pure Science Stream`.
+    r"(?:arts?|science|pure\s+science|commerce|technical|vocational|accounting|account)\s+stream)(?![A-Za-z])",
     re.I,
 )
 EDUCATION_INSTITUTION_PATTERN = re.compile(
@@ -8137,7 +8225,7 @@ def repair_split_resume_words(text: str, document_words: set[str] | frozenset[st
 
 
 def polish_structured_resume_text(value: str, document_words: set[str] | frozenset[str] = frozenset(), sentence: bool = True) -> str:
-    text = normalize_text(sanitize_resume_text_artifacts(str(value or "")))
+    text = restore_resume_number_suffixes(normalize_text(sanitize_resume_text_artifacts(str(value or ""))))
     text = RESUME_BULLET_MARKER_PATTERN.sub("", text)
     text = re.sub(r"(?<=[A-Za-z])\s+-(?=[a-z])", "-", text)
     text = repair_split_resume_words(text, document_words)
@@ -8147,6 +8235,9 @@ def polish_structured_resume_text(value: str, document_words: set[str] | frozens
         text = text.rstrip(" ,;:")
         if text and text[-1] not in ".!?":
             text += "."
+        if re.match(r"[a-z][a-z]", text):
+            # A point never starts in lower case (`shortlisted among ...`).
+            text = text[:1].upper() + text[1:]
     return text
 
 
@@ -8162,7 +8253,7 @@ def detect_resume_section_heading(line: str) -> str:
         section = RESUME_UPPERCASE_ONLY_HEADINGS.get(normalized, "")
     if not section and re.fullmatch(r"(?:co|extra)\s?curr?icc?ull?(?:um|ar)\s+activit(?:y|ies)", normalized):
         # Misspelt headings such as `CO-CURICULLUM ACTIVITIES` or `EXTRA-CURICULLAR ACTIVITIES`.
-        section = "other"
+        section = "activities"
     return section
 
 
@@ -8653,9 +8744,10 @@ def assess_resume_document(resume_text: str) -> dict[str, Any]:
         or re.search(r"linkedin\s*\.\s*com|github\s*\.\s*com", source, re.I)
     )
     has_identity = has_contact or bool(infer_resume_name_from_text(source))
-    # Personal details, references and languages ("other") appear on forms
-    # too, so only resume sections such as Education or Skills are counted.
-    section_count = len(sections - {"other"})
+    # Personal details, references, languages ("other") and activities appear
+    # on forms and posters too, so only resume sections such as Education or
+    # Skills are counted.
+    section_count = len(sections - {"other", "activities"})
     if DECISIVE_NON_RESUME_SIGNALS.intersection(non_resume_signals):
         # Forms, guides, adverts, course notes and reports carry resume words
         # but are never resumes.
@@ -8750,28 +8842,86 @@ def looks_like_resume_title_line(text: str) -> bool:
     return capitalised / len(content_words) >= 0.6
 
 
-def should_join_wrapped_resume_line(previous: str, current: str) -> bool:
+RESUME_DATE_CONTINUATION_PATTERN = re.compile(
+    rf"^[-–—]?\s*(?:present|current|now|ongoing|today|{RESUME_DATE_POINT_PATTERN})\b", re.I
+)
+# A line that stops at a label whose value went onto the next line:
+# `... | Expected` + `September 2027`, `... | Current` + `CGPA: 3.13`.
+RESUME_DANGLING_LABEL_PATTERN = re.compile(
+    r"\b(?:expected(?:\s+graduation(?:\s+date)?)?|graduation(?:\s+date)?|current|latest|overall|cumulative"
+    r"|c?gpa|cpa)\s*:?$",
+    re.I,
+)
+RESUME_LABEL_VALUE_START_PATTERN = re.compile(
+    rf"^(?:(?:c?gpa|cpa)\b|{RESUME_MONTH_PATTERN}\.?\s*(?:19|20)\d{{2}}|(?:19|20)\d{{2}}\b|[0-4](?:\.\d{{1,2}})?\b)",
+    re.I,
+)
+
+
+def should_join_resume_line_fragments(previous: str, current: str) -> bool:
+    """Join pieces of one header line that a PDF split: dates, brackets and labels."""
+
+    if not previous or not current:
+        return False
+    if re.search(rf"(?:{RESUME_DATE_POINT_PATTERN})\s*[-–—]?$", previous, re.I) and RESUME_DATE_CONTINUATION_PATTERN.match(current):
+        # `Facial Feature Extraction | 2026` + `- Present`, or `2026 -` + `Present`.
+        if re.match(r"^[-–—]", current) or re.search(r"[-–—]$", previous):
+            return True
+    if previous.count("(") > previous.count(")") and ")" in current and len(current.split()) <= 12:
+        # `... Among UTS Students (Final Year` + `Project) | Sole Researcher`.
+        return True
+    if RESUME_DANGLING_LABEL_PATTERN.search(previous) and RESUME_LABEL_VALUE_START_PATTERN.match(current):
+        return True
+    if (
+        re.search(r"\b(?:of|in)$", previous)
+        and len(current.split()) <= 6
+        and not RESUME_BULLET_MARKER_PATTERN.match(current)
+        and not detect_resume_section_heading(current)
+    ):
+        # A line never ends on `of`: `... Malaysia Certification of` + `Education (SPM)`.
+        # (`and` is left alone: two columns read across often break there.)
+        return True
+    return False
+
+
+def should_join_wrapped_resume_line(previous: str, current: str, previous_is_bullet: bool = False) -> bool:
     if not previous or not current:
         return False
     if RESUME_DATE_RANGE_PATTERN.search(previous):
         return False
     if current[:1].islower():
         return True
+    if re.match(r"[A-Z][\w &/()-]{1,40}:\s", current) and not re.search(r"(?:[,&]|\band)$", previous):
+        # `UX Research & Data Analysis: ...` or `Tools & Methods: ...` starts its own line.
+        return False
+    if (
+        previous_is_bullet
+        and not re.search(r"[.!?:;]$", previous)
+        and len(current.split()) <= 2
+        and not current.isupper()
+        and not RESUME_DATE_CONTINUATION_PATTERN.match(current)
+    ):
+        # `..., and Reverse` + `Engineering`: one or two words left over from a bullet.
+        return True
     if re.search(r"[.!?]$", previous) or RESUME_DATE_RANGE_PATTERN.search(current):
         return False
-    if re.search(r"[A-Za-z]-$", previous) and current[:1].isalpha() and is_resume_bullet_text(previous, False):
+    if re.search(r"[A-Za-z]-$", previous) and current[:1].isalpha() and (
+        previous_is_bullet or is_resume_bullet_text(previous, False)
+    ):
         # A hyphenated term broken at the line end, as in `Retrieval-` / `Augmented Generation`.
         return True
     if (
         re.match(r"[A-Z][\w &/-]{2,30}:\s", previous)
         and previous.count(",") >= 2
         and "," in " ".join(current.split()[:5])
+        # `Frameworks: React, ...` is the next labelled list, not the wrapped end of this one.
+        and not re.match(r"[A-Z][\w &/()-]{1,40}:\s", current)
     ):
         # A labelled list wrapped mid-item: `Relevant Coursework: ..., Parallel` +
         # `Distributed Data base, Machine Learning, ...` (the next word only looks like a verb).
         return True
     # Only bullet prose wraps onto a following line; titles and stacks do not.
-    if not is_resume_bullet_text(previous, False):
+    if not (previous_is_bullet and len(previous.split()) >= 5) and not is_resume_bullet_text(previous, False):
         return False
     if re.search(r"(?:[,;&/]|\b(?:and|or|of|for|to|with|using|by|in|the|a|an|via|including))$", previous, re.I):
         # `...using PHP,` + `HTML, JavaScript, and Apache HTTP server.`
@@ -8799,6 +8949,12 @@ def build_resume_section_logical_lines(lines: list[str]) -> list[dict[str, Any]]
         if not stripped:
             blank_before = True
             continue
+        previous = logical_lines[-1] if logical_lines else None
+        if previous is not None and not blank_before and should_join_resume_line_fragments(previous["text"], stripped):
+            # Checked before bullet markers: `- Present` continues a date, it is not a bullet.
+            previous["text"] = normalize_text(previous["text"] + " " + stripped)
+            blank_before = False
+            continue
         marker_match = RESUME_BULLET_MARKER_PATTERN.match(stripped)
         text = stripped[marker_match.end():] if marker_match else stripped
         if not text or RESUME_TEMPLATE_TIP_PATTERN.match(text) or (skipping_tip and text[:1].islower()):
@@ -8808,12 +8964,11 @@ def build_resume_section_logical_lines(lines: list[str]) -> list[dict[str, Any]]
             blank_before = True
             continue
         skipping_tip = False
-        previous = logical_lines[-1] if logical_lines else None
         if (
             previous is not None
             and not marker_match
             and not blank_before
-            and should_join_wrapped_resume_line(previous["text"], text)
+            and should_join_wrapped_resume_line(previous["text"], text, previous["marker"])
         ):
             separator = (
                 ""
@@ -8822,7 +8977,12 @@ def build_resume_section_logical_lines(lines: list[str]) -> list[dict[str, Any]]
             )
             previous["text"] = previous["text"] + separator + text
         else:
-            logical_lines.append({"text": text, "marker": bool(marker_match)})
+            logical_lines.append({
+                "text": text,
+                "marker": bool(marker_match),
+                "marker_char": marker_match.group(0).strip()[:1] if marker_match else "",
+                "blank_before": blank_before,
+            })
         blank_before = False
     return logical_lines
 
@@ -8831,6 +8991,13 @@ def is_resume_bullet_text(text: str, has_marker: bool) -> bool:
     if has_marker:
         return True
     word_count = len(text.split())
+    if (
+        starts_with_resume_action_verb(text)
+        and word_count >= 4
+        and re.search(r"\s(?:as|a|an|the|among|out|of|to|with|for|by|from|at)\s", text)
+    ):
+        # `Selected as a Top 9 Finalist`, `Won 3rd Prize among 38 participants`.
+        return True
     if starts_with_resume_action_verb(text) and word_count >= 7:
         # Titles such as `Automated Attendance System` are short; a long line
         # that opens with an action verb is a bullet even if it is capitalised.
@@ -8842,14 +9009,37 @@ def is_resume_bullet_text(text: str, has_marker: bool) -> bool:
     return word_count >= 8 and not RESUME_DATE_RANGE_PATTERN.search(text)
 
 
+def is_resume_entry_title_text(text: str) -> bool:
+    """A short name line such as `FITZO` or `REAL-TIME DEEPFAKE DETECTION`, not a sentence."""
+
+    words = text.split()
+    if not words or len(words) > 12 or text.rstrip().endswith((".", ",", ";")):
+        return False
+    if starts_with_resume_action_verb(text):
+        return False
+    letters = re.sub(r"[^A-Za-z]", "", text)
+    return bool(letters) and (letters.isupper() or looks_like_resume_title_line(text))
+
+
 def group_resume_section_entries(lines: list[str]) -> list[dict[str, list[str]]]:
     """Group a section into entries made of header lines followed by bullets."""
 
     entries: list[dict[str, list[str]]] = []
     current: dict[str, list[str]] | None = None
-    for line in build_resume_section_logical_lines(lines):
+    logical_lines = build_resume_section_logical_lines(lines)
+    for index, line in enumerate(logical_lines):
         text = line["text"]
-        if is_resume_bullet_text(text, line["marker"]):
+        next_line = logical_lines[index + 1] if index + 1 < len(logical_lines) else None
+        is_title_bullet = bool(
+            line["marker"]
+            and next_line is not None
+            and next_line["marker"]
+            and next_line.get("marker_char") != line.get("marker_char")
+            and is_resume_entry_title_text(text)
+        )
+        # `• FITZO` + `o Virtual Clothing Fit & Styling App | Group Project`: in nested
+        # lists the outer bullet is the entry's title, not one of its points.
+        if not is_title_bullet and is_resume_bullet_text(text, line["marker"]):
             if current is None:
                 current = {"header": [], "bullets": [], "notes": []}
                 entries.append(current)
@@ -9029,7 +9219,9 @@ def count_skill_group_lines(lines: list[str]) -> int:
     return count
 
 
-def parse_structured_project_entries(lines: list[str], document_words: set[str]) -> list[dict[str, Any]]:
+def parse_structured_project_entries(
+    lines: list[str], document_words: set[str], extra_terms: Iterable[str] = ()
+) -> list[dict[str, Any]]:
     if resume_section_has_contact_or_heading_leaks(lines):
         return []
     # In two-column PDFs a Tech Stack sidebar can land under the Projects heading. Its
@@ -9037,11 +9229,11 @@ def parse_structured_project_entries(lines: list[str], document_words: set[str])
     # real projects, so leave the section to the sentence-based fallback.
     if count_skill_group_lines(lines) >= 2:
         return []
-    raw_entries = group_resume_section_entries(lines)
+    raw_entries = expand_one_line_project_entries(group_resume_section_entries(lines))
     if not raw_entries:
         return []
 
-    technology_label = re.compile(r"^(?:technologies|technology|tech stack|tech|tools|stack|built with)\s*:\s*(.+)$", re.I)
+    known_technologies = get_known_technology_terms(extra_terms)
     entries: list[dict[str, Any]] = []
     for raw_entry in raw_entries:
         header = raw_entry["header"]
@@ -9051,12 +9243,33 @@ def parse_structured_project_entries(lines: list[str], document_words: set[str])
             return []
         pieces, dates = split_resume_header_dates(header[:1])
         title_line = pieces[0] if pieces else header[0]
-        title, separator, technologies = title_line.partition(" | ")
+        title_parts = [part.strip() for part in title_line.split(" | ") if part.strip()] or [title_line]
+        title = title_parts[0]
         if len(title.split()) > 16:
             return []
-        if not separator:
-            technologies = ""
+        roles: list[str] = []
+        technology_parts: list[str] = []
+        for part in title_parts[1:]:
+            (roles if PROJECT_ROLE_PATTERN.match(part) else technology_parts).append(part)
+        technologies = " | ".join(technology_parts)
+        if not technologies:
+            # `Mobile Inventory Tracking Application   Flutter, SQLite`: the stack was
+            # printed on the right of the title and arrived on the same line.
+            title, technologies = split_title_trailing_technologies(title, known_technologies)
         extra_header = list(header[1:])
+        bullet_lines = list(raw_entry["bullets"])
+        # `Final Year Project | Individual Project` or `Virtual Clothing Fit & Styling
+        # App | Group Project` under the name describes the project; it is not a point.
+        subtitle_source = extra_header if extra_header else bullet_lines
+        if subtitle_source and is_project_subtitle_line(subtitle_source[0], title):
+            subtitle = subtitle_source.pop(0)
+            for part in [piece.strip() for piece in subtitle.split(" | ") if piece.strip()]:
+                if PROJECT_ROLE_PATTERN.match(part):
+                    roles.append(part)
+                elif len(title.split()) <= 4 and normalize_match_text(part) not in normalize_match_text(title):
+                    title = f"{title} - {part}"
+                else:
+                    roles.append(part)
         # `Dyslexia Screening App | TypeScript,` + `Python`: the stack wrapped onto the
         # next line. The date split trims the trailing comma, so read it from the raw line.
         wrapped_stack_end = header[0].strip()
@@ -9072,10 +9285,15 @@ def parse_structured_project_entries(lines: list[str], document_words: set[str])
             technologies = technologies.strip().rstrip(",") + joiner + continuation
             wrapped_stack_end = continuation
         descriptions: list[str] = []
-        for line in extra_header + raw_entry["bullets"]:
-            label_match = technology_label.match(line)
+        for line in extra_header + bullet_lines:
+            label_match = PROJECT_TECHNOLOGY_LABEL_PATTERN.match(line)
+            role_match = re.match(r"^role\s*:\s*(.+)$", line, re.I)
             if label_match and not technologies:
                 technologies = label_match.group(1)
+            elif label_match and normalize_match_text(label_match.group(1)) == normalize_match_text(technologies):
+                continue
+            elif role_match and len(role_match.group(1).split()) <= 8:
+                roles.append(role_match.group(1))
             elif line in extra_header and not technologies and looks_like_technology_list(line):
                 technologies = line
             elif line in extra_header and not dates and RESUME_DATE_RANGE_PATTERN.fullmatch(line.strip()):
@@ -9086,12 +9304,101 @@ def parse_structured_project_entries(lines: list[str], document_words: set[str])
         entries.append(
             {
                 "title": polish_structured_resume_text(title, document_words, sentence=False),
+                "role": polish_structured_resume_text(" | ".join(unique_clean_values(roles, 3)), document_words, sentence=False),
                 "technologies": polish_structured_resume_text(technologies, document_words, sentence=False),
                 "dates": dates,
                 "bullets": [bullet for bullet in bullets if bullet],
             }
         )
     return entries
+
+
+# What a project line names besides the stack: its type or the student's role.
+PROJECT_ROLE_PATTERN = re.compile(
+    r"^(?:(?:individual|group|team|solo|personal|academic|university|course|class|freelance|client|side"
+    r"|final\s+year|capstone|research)\s+project|fyp|final\s+year\s+project(?:\s*\(fyp\))?"
+    r"|sole\s+(?:researcher|developer|author|contributor)|(?:team|project|group)\s+(?:lead(?:er)?|member|manager)"
+    r"|leader|member|main\s+developer|(?:lead|frontend|front-end|backend|back-end|full[\s-]?stack|mobile|web|ui/?ux"
+    r"|software|game|data)?\s*(?:developer|designer|engineer|researcher|programmer|tester|analyst))$",
+    re.I,
+)
+# `Tools & Methods: SPSS, Google Forms`, `Technologies used: ...`, `Built with: ...`.
+PROJECT_TECHNOLOGY_LABEL_PATTERN = re.compile(
+    r"^(?:technolog(?:y|ies)(?:\s+used)?|tech(?:\s+stack|\s+used)?|stack|built\s+with|skills\s+used|environment"
+    r"|tools?(?:\s*(?:&|and|/)\s*(?:methods?|technologies|techniques|frameworks|languages))?(?:\s+used)?"
+    r"|methods?\s*(?:&|and)\s*tools?)\s*:\s*(.+)$",
+    re.I,
+)
+# `NutriFit: A mobile application for ...`: a project named and described on one line.
+ONE_LINE_PROJECT_PATTERN = re.compile(r"^(?P<title>[A-Z0-9][^:|]{1,60}?)\s*(?::|\s[-–—]\s)\s*(?P<description>\S.{10,})$")
+
+
+def expand_one_line_project_entries(raw_entries: list[dict[str, list[str]]]) -> list[dict[str, list[str]]]:
+    """Turn a headerless list of `Name: description` lines into one project each."""
+
+    expanded: list[dict[str, list[str]]] = []
+    for raw_entry in raw_entries:
+        if raw_entry["header"] or not raw_entry["bullets"]:
+            expanded.append(raw_entry)
+            continue
+        matches = [ONE_LINE_PROJECT_PATTERN.match(bullet) for bullet in raw_entry["bullets"]]
+        if not all(
+            match
+            and len(match.group("title").split()) <= 8
+            and not PROJECT_TECHNOLOGY_LABEL_PATTERN.match(match.group(0))
+            and not starts_with_resume_action_verb(match.group("title"))
+            for match in matches
+        ):
+            expanded.append(raw_entry)
+            continue
+        for match in matches:
+            description = match.group("description").strip()
+            expanded.append({"header": [match.group("title").strip()], "bullets": [description[:1].upper() + description[1:]]})
+    return expanded
+
+
+def is_project_subtitle_line(line: str, title: str) -> bool:
+    text = line.strip()
+    if not text or len(text.split()) > 12 or text.endswith((".", ";")) or starts_with_resume_action_verb(text):
+        return False
+    parts = [part.strip() for part in text.split(" | ") if part.strip()]
+    if any(PROJECT_ROLE_PATTERN.match(part) for part in parts):
+        return True
+    # A short brand name (`FITZO`) is followed by what the product is.
+    return len(title.split()) <= 3 and looks_like_resume_title_line(text) and not looks_like_technology_list(text)
+
+
+@lru_cache(maxsize=1)
+def get_base_technology_terms() -> frozenset[str]:
+    terms = {normalize_match_text(term) for term in DEFAULT_SKILL_DICTIONARY}
+    for concept in SKILL_CONCEPTS:
+        terms.update(normalize_match_text(term) for term in (concept.name, *concept.triggers))
+    terms.update(normalize_match_text(term) for term in RESUME_EXTRA_TECHNOLOGY_TERMS)
+    return frozenset(term for term in terms if term)
+
+
+def get_known_technology_terms(extra_terms: Iterable[str] = ()) -> frozenset[str]:
+    extra = {normalize_match_text(term) for term in extra_terms}
+    return get_base_technology_terms() | frozenset(term for term in extra if term)
+
+
+def split_title_trailing_technologies(title: str, known_terms: frozenset[str]) -> tuple[str, str]:
+    """Split `Inventory App Flutter, SQLite` into the title and its stack."""
+
+    if "," not in title:
+        return title, ""
+    first, _, rest = title.partition(",")
+    rest_items = [item.strip() for item in rest.split(",") if item.strip()]
+    if not rest_items or any(len(item.split()) > 3 for item in rest_items):
+        return title, ""
+    words = first.split()
+    for size in (3, 2, 1):
+        if len(words) - size < 2:
+            continue
+        candidate = " ".join(words[-size:])
+        if normalize_match_text(candidate) in known_terms:
+            return " ".join(words[:-size]), ", ".join([candidate, *rest_items])
+    return title, ""
 
 
 def split_education_line_parts(text: str) -> tuple[str, str, list[str]]:
@@ -9128,6 +9435,100 @@ def split_education_line_parts(text: str) -> tuple[str, str, list[str]]:
     return ", ".join(credential_parts), ", ".join(institution_parts), leftovers
 
 
+# Lines under a qualification that describe it: `Recognition: 2A 3B in SPM`,
+# `Relevant Coursework: ...`. They mention SPM or a school, but start no new entry.
+EDUCATION_DETAIL_LABEL_PATTERN = re.compile(
+    r"^(?:recognition|results?|achievements?|grades?|subjects?|(?:relevant\s+|related\s+)?(?:coursework|courses|modules)"
+    r"|activities|awards?|honou?rs|thesis|dissertation|final\s+year\s+project|fyp|major|minor|speciali[sz]ation"
+    r"|co-?curricular(?:\s+activities)?|scholarship|muet|ielts|toefl)\s*:",
+    re.I,
+)
+# Availability lines sometimes sit under the degree; they belong in the summary.
+EDUCATION_AVAILABILITY_LINE_PATTERN = re.compile(
+    r"^(?:internship\s+(?:availability|period|duration)|available\s+(?:for|from)\b|availability\b|expected\s+internship)",
+    re.I,
+)
+# `School of Computing and Creative Media` printed after the degree names a part of
+# the university above it, not another school.
+EDUCATION_DEPARTMENT_PATTERN = re.compile(
+    r"^(?:school|faculty|fakulti|department|jabatan|centre|center|division|institute)\s+of\b", re.I
+)
+EDUCATION_SUBJECT_PATTERN = re.compile(
+    r"\b(?:arts?|business|computer|computing|cyber\s*security|data|design|engineering|hons|honours|information|"
+    r"management|mathematics|multimedia|network(?:ing)?|science|security|software|studies|systems?|technology)\b",
+    re.I,
+)
+# Acronyms kept in capitals when an all-capitals qualification is title-cased.
+EDUCATION_KEEP_UPPER_WORDS = frozenset(
+    {"SPM", "STPM", "UEC", "IGCSE", "IT", "ICT", "AI", "UTS", "MBA", "CS", "IS", "IOT", "UI", "UX", "HR", "MUET", "II", "III"}
+)
+EDUCATION_LOWER_WORDS = frozenset({"of", "in", "and", "with", "for", "the", "on", "at", "to", "&"})
+
+
+# Towns a layout prints on the right of the school name (`University of Technology
+# Sarawak` ... `Sibu, Sarawak`); text extraction joins them without a comma.
+EDUCATION_TOWN_NAMES = (
+    "Kota Kinabalu", "Kota Samarahan", "Kuala Lumpur", "Johor Bahru", "Petaling Jaya", "Shah Alam", "Kota Bharu",
+    "Kuala Terengganu", "Alor Setar", "George Town", "Sri Aman", "Bandar Seri Begawan",
+    "Sibu", "Kuching", "Miri", "Bintulu", "Mukah", "Sarikei", "Kapit", "Limbang", "Betong", "Serian", "Samarahan",
+    "Sandakan", "Tawau", "Labuan", "Ipoh", "Penang", "Melaka", "Malacca", "Seremban", "Kuantan", "Putrajaya",
+    "Cyberjaya", "Subang", "Klang", "Nilai", "Kajang", "Butterworth", "Taiping", "Muar", "Batu Pahat",
+)
+EDUCATION_STATE_NAMES = (
+    "Sarawak", "Sabah", "Johor", "Kedah", "Kelantan", "Melaka", "Malacca", "Negeri Sembilan", "Pahang", "Perak",
+    "Perlis", "Penang", "Pulau Pinang", "Selangor", "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya", "Malaysia",
+    "Brunei", "Singapore",
+)
+_EDUCATION_TOWN_ALTERNATION = "|".join(re.escape(name) for name in sorted(EDUCATION_TOWN_NAMES, key=len, reverse=True))
+_EDUCATION_STATE_ALTERNATION = "|".join(re.escape(name) for name in sorted(EDUCATION_STATE_NAMES, key=len, reverse=True))
+EDUCATION_TOWN_GLUE_PATTERN = re.compile(rf"(?<=[a-z])(?=(?:{_EDUCATION_TOWN_ALTERNATION}),\s*(?:{_EDUCATION_STATE_ALTERNATION})\b)")
+EDUCATION_TOWN_COMMA_PATTERN = re.compile(
+    rf"(?<=[A-Za-z)])\s+(?=(?:{_EDUCATION_TOWN_ALTERNATION}),\s*(?:{_EDUCATION_STATE_ALTERNATION})\b)"
+)
+# `Bachelor of Computer Science2024 - PRESENT`: a right-aligned year glued on.
+EDUCATION_GLUED_YEAR_PATTERN = re.compile(
+    r"(?<=[a-z)])(?=(?:19|20)\d{2}\s*(?:[-–—]|to\b|$))", re.I
+)
+
+
+def separate_education_columns(text: str) -> str:
+    """Put back the gap a two-column row loses: `Science2024 - Present`, `SarawakSibu, Sarawak`."""
+
+    text = EDUCATION_GLUED_YEAR_PATTERN.sub(" ", text)
+    return EDUCATION_TOWN_GLUE_PATTERN.sub(" ", text)
+
+
+def add_education_town_comma(institution: str) -> str:
+    """`University of Technology Sarawak Sibu, Sarawak` -> `..., Sibu, Sarawak`.
+
+    Only when at least three words name the school, so `Politeknik Mukah, Sarawak`
+    and `SMK Sibu, Sarawak` keep the town as part of the name.
+    """
+
+    match = EDUCATION_TOWN_COMMA_PATTERN.search(institution)
+    if not match or len(institution[: match.start()].split()) < 3 or institution[: match.start()].endswith(","):
+        return institution
+    return institution[: match.start()] + ", " + institution[match.end():]
+
+
+def title_case_education_text(value: str) -> str:
+    """`BACHELOR OF COMPUTER SCIENCE (HONS)` -> `Bachelor of Computer Science (Hons)`."""
+
+    letters = re.sub(r"[^A-Za-z]", "", value)
+    if not letters or not letters.isupper() or len(value.split()) < 2:
+        return value
+
+    def fix(match: re.Match[str]) -> str:
+        word = match.group(0)
+        if word in EDUCATION_KEEP_UPPER_WORDS:
+            return word
+        if word.lower() in EDUCATION_LOWER_WORDS and match.start() > 0:
+            return word.lower()
+        return word.capitalize()
+
+    return re.sub(r"[A-Za-z]+", fix, value)
+
+
 def parse_structured_education_entries(lines: list[str], document_words: set[str]) -> list[dict[str, Any]]:
     if resume_section_has_contact_or_heading_leaks(lines):
         return []
@@ -9135,6 +9536,9 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
     entries: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     pending = {"dates": "", "grade": ""}
+    # A university printed once above several qualifications (`UTS | 2023 - Present`,
+    # `Bachelor ...`, `Foundation in Art | 2022 - 2023`) applies to each of them.
+    group_institution = ""
 
     def start_entry() -> dict[str, Any]:
         entry = {"credential": "", "institution": "", "dates": pending["dates"], "grade": pending["grade"], "details": []}
@@ -9142,8 +9546,29 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
         entries.append(entry)
         return entry
 
-    for logical_line in build_resume_section_logical_lines(lines):
+    def has_credential() -> bool:
+        return any(entry["credential"] for entry in entries)
+
+    logical_lines = build_resume_section_logical_lines(lines)
+    anchors: list[tuple[bool, bool]] = []
+    for logical_line in logical_lines:
+        logical_line["text"] = separate_education_columns(logical_line["text"])
+        anchor_text = EDUCATION_GRADE_PATTERN.sub(" ", logical_line["text"])
+        is_detail = bool(
+            EDUCATION_DETAIL_LABEL_PATTERN.match(anchor_text) or EDUCATION_AVAILABILITY_LINE_PATTERN.match(anchor_text)
+        )
+        credential_text, institution_text, _leftovers = split_education_line_parts(anchor_text)
+        anchors.append((bool(credential_text) and not is_detail, bool(institution_text) and not is_detail))
+
+    def later_lines_have_anchor(index: int) -> bool:
+        return any(credential or institution for credential, institution in anchors[index + 1:])
+
+    for index, logical_line in enumerate(logical_lines):
         text = logical_line["text"]
+        if logical_line.get("blank_before"):
+            group_institution = ""
+        if EDUCATION_AVAILABILITY_LINE_PATTERN.match(text):
+            continue
         grade = ""
         grade_match = EDUCATION_GRADE_PATTERN.search(text)
         if grade_match:
@@ -9156,6 +9581,13 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
             # leaves `Current`; neither is a detail.
             text = re.sub(r"[\s,;:|-]+\.?$", "", text)
             text = re.sub(r"(?:^|\s)(?:current|latest|overall|cumulative|final)\s*$", "", text, flags=re.I).strip()
+            text = re.sub(r"(?:\s+\|)+(?=\s+\|)", "", text)
+        if current is not None and EDUCATION_DETAIL_LABEL_PATTERN.match(text):
+            if grade and not current["grade"]:
+                current["grade"] = grade
+            if len(current["details"]) < 3:
+                current["details"].append(polish_structured_resume_text(text, document_words))
+            continue
         expected_graduation = ""
         expected_match = EDUCATION_EXPECTED_GRADUATION_PATTERN.search(text)
         if expected_match:
@@ -9193,6 +9625,16 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
                 current["details"].append(polish_structured_resume_text(text, document_words))
             continue
         credential, institution, leftovers = split_education_line_parts(text)
+        department = ""
+        if (
+            credential
+            and institution
+            and EDUCATION_DEPARTMENT_PATTERN.match(institution)
+            and current is not None
+            and current["institution"]
+            and not current["credential"]
+        ):
+            department, institution = institution, ""
         if not credential and not institution:
             if logical_line["marker"] and current is not None and not dates:
                 # A bullet under a qualification (`* Participation in SCI committee`,
@@ -9212,14 +9654,29 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
                 if len(current["details"]) < 2:
                     current["details"].append(polish_structured_resume_text(text, document_words))
                 continue
-            if starts_with_resume_action_verb(text) and len(text.split()) >= 6:
-                return []
             location = ", ".join(leftovers)
+            if starts_with_resume_action_verb(text) and len(text.split()) >= 6:
+                if has_credential() and not later_lines_have_anchor(index):
+                    # The section ended without a heading the parser knows.
+                    break
+                return []
             if current is not None and location and current["details"]:
                 # After the bullets of a qualification a short line is an activity
                 # title (`Committee Member-Souvenir Management`), not its location.
                 continue
-            if current is not None and location and len(location.split()) <= 4 and not re.search(r"\d", location):
+            if (
+                current is not None
+                and current["institution"]
+                and not current["credential"]
+                and location
+                and len(location.split()) <= 6
+                and not re.search(r"\d", location)
+                and EDUCATION_SUBJECT_PATTERN.search(location)
+            ):
+                # `University of Technology Sarawak (UTS)` + `Computer System`: the
+                # programme is named without `Bachelor of`.
+                current["credential"] = location
+            elif current is not None and location and len(location.split()) <= 4 and not re.search(r"\d", location):
                 if current["institution"]:
                     # A location line such as `Sibu, Sarawak`.
                     current["institution"] += ", " + location
@@ -9229,6 +9686,8 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
                 else:
                     return []
             elif location:
+                if has_credential() and not later_lines_have_anchor(index):
+                    break
                 return []
             target = current if current is not None and not (dates and current["dates"]) else pending
             if dates and not target["dates"]:
@@ -9237,13 +9696,31 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
                 target["grade"] = grade
             continue
 
-        if (
+        starts_new = (
             current is None
             or (credential and current["credential"])
             or (institution and current["institution"])
             or (dates and current["dates"] and current["credential"] and current["institution"])
-        ):
+            # `Foundation in Art | 2022 - 2023` + `SMK Example | 2017 - 2022`: a school
+            # with its own dates is the next qualification, not the foundation's school.
+            or (institution and dates and current["dates"] and current["dates"] != dates and current["credential"])
+        )
+        if starts_new:
             current = start_entry()
+            if institution and not credential:
+                group_institution = institution
+            elif credential and not institution and group_institution:
+                next_index = index + 1
+                next_is_own_school = (
+                    next_index < len(logical_lines)
+                    and not logical_lines[next_index].get("blank_before")
+                    and anchors[next_index][1]
+                    and not anchors[next_index][0]
+                )
+                if not next_is_own_school:
+                    current["institution"] = group_institution
+            else:
+                group_institution = ""
         if credential:
             current["credential"] = credential
         if institution:
@@ -9251,6 +9728,10 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
         location = ", ".join(piece for piece in leftovers if len(piece.split()) <= 4 and not re.search(r"\d", piece))
         if location and current["institution"]:
             current["institution"] += ", " + location
+        if department and current["institution"] and department not in current["institution"]:
+            current["institution"] += ", " + department
+        if starts_new and institution and not credential:
+            group_institution = current["institution"]
         if dates and not current["dates"]:
             current["dates"] = dates
         if grade and not current["grade"]:
@@ -9264,8 +9745,12 @@ def parse_structured_education_entries(lines: list[str], document_words: set[str
             return []
         clean_entries.append(
             {
-                "credential": polish_structured_resume_text(entry["credential"], document_words, sentence=False),
-                "institution": polish_structured_resume_text(entry["institution"], document_words, sentence=False),
+                "credential": title_case_education_text(
+                    polish_structured_resume_text(entry["credential"], document_words, sentence=False)
+                ),
+                "institution": add_education_town_comma(
+                    polish_structured_resume_text(entry["institution"], document_words, sentence=False)
+                ),
                 "dates": entry["dates"],
                 "grade": entry["grade"],
                 "details": entry["details"],
@@ -9328,18 +9813,174 @@ def parse_structured_certification_lines(lines: list[str], document_words: set[s
     return unique_clean_values(items, limit)
 
 
+def parse_structured_activity_entries(lines: list[str], document_words: set[str], limit: int = 6) -> list[dict[str, Any]]:
+    """Read Competitions, Achievements or Leadership entries as a name, details and points."""
+
+    if not any(normalize_text(line) for line in lines) or resume_section_has_contact_or_heading_leaks(lines):
+        return []
+    entries: list[dict[str, Any]] = []
+    for raw_entry in group_resume_section_entries(lines):
+        header = raw_entry["header"]
+        bullets = list(raw_entry["bullets"])
+        if not header:
+            # A plain list: each line is one award or activity.
+            for bullet in bullets:
+                parts = [part.strip() for part in bullet.split(" | ") if part.strip()]
+                if parts and len(parts[0].split()) <= 30:
+                    entries.append(
+                        {
+                            "title": polish_structured_resume_text(parts[0], document_words, sentence=False).rstrip("."),
+                            "details": parts[1:3],
+                            "bullets": [],
+                        }
+                    )
+            continue
+        if len(header) > 3 or len(header[0].split()) > 20:
+            return []
+        parts = [part.strip() for part in header[0].split(" | ") if part.strip()]
+        details = parts[1:3] + [line for line in header[1:] if len(line.split()) <= 12]
+        points = [line for line in header[1:] if len(line.split()) > 12] + bullets
+        entries.append(
+            {
+                "title": polish_structured_resume_text(parts[0], document_words, sentence=False),
+                "details": [polish_structured_resume_text(detail, document_words, sentence=False) for detail in details],
+                "bullets": [
+                    polish_structured_resume_text(point, document_words, sentence=len(point.split()) >= 6)
+                    for point in points[:3]
+                ],
+            }
+        )
+    return [entry for entry in entries if entry["title"]][:limit]
+
+
+SPOKEN_LANGUAGE_NAMES = (
+    "Bahasa Melayu", "Bahasa Malaysia", "Bahasa Indonesia", "English", "Malay", "Mandarin", "Chinese", "Cantonese",
+    "Hokkien", "Hakka", "Foochow", "Teochew", "Hainanese", "Tamil", "Hindi", "Telugu", "Punjabi", "Iban", "Bidayuh",
+    "Melanau", "Kadazan", "Dusun", "Japanese", "Korean", "Arabic", "French", "German", "Spanish", "Thai",
+    "Vietnamese", "Indonesian", "Tagalog", "Filipino", "Russian", "Italian", "Portuguese",
+)
+SPOKEN_LANGUAGE_START_PATTERN = re.compile(
+    r"^(" + "|".join(re.escape(name) for name in sorted(SPOKEN_LANGUAGE_NAMES, key=len, reverse=True)) + r")\b",
+    re.I,
+)
+LANGUAGE_PROFICIENCY_PATTERN = re.compile(
+    r"^[\s:(\-–—|]*(native(?:\s+speaker)?|mother\s+tongue|bilingual|fluent|proficient|advanced|upper[\s-]+intermediate"
+    r"|intermediate|conversational|elementary|beginner|basic(?:\s+working(?:\s+proficiency)?)?"
+    r"|(?:full\s+|limited\s+)?professional(?:\s+working)?(?:\s+proficiency)?|limited(?:\s+working)?(?:\s+proficiency)?"
+    r"|good|excellent|fair)\b",
+    re.I,
+)
+LANGUAGE_SECTION_HEADING_PATTERN = re.compile(
+    r"^(?:spoken\s+)?languages?(?:\s+(?:spoken|skills?|proficiency))?$|^bahasa$", re.I
+)
+
+
+def format_language_level(level: str) -> str:
+    """Keep `Basic Working Proficiency` as printed; `FLUENT` or `fluent` -> `Fluent`."""
+
+    level = normalize_text(level)
+    return level.capitalize() if level.islower() or level.isupper() else level
+
+
+def extract_resume_spoken_languages(resume_text: str, limit: int = 6) -> list[str]:
+    """Spoken languages from the resume's Languages section: `Mandarin (Fluent)`, `English`."""
+
+    lines = str(resume_text or "").splitlines()
+    found: list[str] = []
+    seen: set[str] = set()
+    for index, raw_line in enumerate(lines):
+        heading = normalize_text(raw_line).strip(" :|-")
+        if not LANGUAGE_SECTION_HEADING_PATTERN.match(heading):
+            continue
+        misses = 0
+        for line in lines[index + 1: index + 20]:
+            if detect_resume_section_heading(line):
+                break
+            text = normalize_text(RESUME_BULLET_MARKER_PATTERN.sub("", normalize_text(line)))
+            if not text:
+                continue
+            items_on_line = 0
+            for segment in split_resume_skill_items(re.sub(r"\s*[|;•·]\s*", ", ", text)):
+                segment = normalize_text(segment).strip(" .")
+                start = SPOKEN_LANGUAGE_START_PATTERN.match(segment)
+                if start:
+                    name = start.group(1).title()
+                    rest = segment[start.end():]
+                    level = LANGUAGE_PROFICIENCY_PATTERN.match(rest)
+                    inner = re.match(r"^\s*\(([^)]{1,40})\)", rest)
+                    if level:
+                        name += f" ({format_language_level(level.group(1))})"
+                    elif inner:
+                        name += f" ({normalize_text(inner.group(1))})"
+                    key = start.group(1).lower()
+                    if key not in seen:
+                        seen.add(key)
+                        found.append(name)
+                    items_on_line += 1
+                    continue
+                level = LANGUAGE_PROFICIENCY_PATTERN.match(segment)
+                if level and found and "(" not in found[-1]:
+                    # A table cell on its own line: `Mandarin` then `Fluent (Spoken & Written)`.
+                    found[-1] += f" ({format_language_level(level.group(1))})"
+                    items_on_line += 1
+            if items_on_line:
+                continue
+            # One table header (`Language  Proficiency`) may come first; after the
+            # list, the next other line is where a sidebar meets the main column.
+            misses += 1
+            if found or misses > 1:
+                break
+        if found:
+            break
+    return found[:limit]
+
+
+def find_resume_section_heading_texts(resume_text: str) -> dict[str, str]:
+    """The heading wording the resume itself uses for each section (first one wins)."""
+
+    headings: dict[str, str] = {}
+    for raw_line in str(resume_text or "").splitlines():
+        section = detect_resume_section_heading(raw_line)
+        if section and section not in headings:
+            headings[section] = normalize_text(raw_line).strip(" :|-")
+    return headings
+
+
+def format_resume_section_heading(text: str, fallback: str) -> str:
+    """`COMPETITIONS | HACKATHONS` -> `Competitions & Hackathons`."""
+
+    value = normalize_text(re.sub(r"\s*[|/]\s*", " & ", str(text or ""))).strip(" &")
+    if not value or len(value) > 40:
+        return fallback
+    if value.isupper() or value.islower():
+        value = " ".join(
+            word.lower() if word.lower() in {"and", "of", "&"} and index else word.capitalize()
+            for index, word in enumerate(value.split())
+        )
+    return value
+
+
 def parse_structured_resume_sections(resume_text: str) -> dict[str, Any]:
-    """Parse Experience, Projects, Education, and Certifications from the resume's own headings."""
+    """Parse the resume's own sections: experience, projects, education, skills and more."""
 
     sections = split_resume_into_sections(resume_text)
     document_words = {word.lower() for word in re.findall(r"[A-Za-z]{4,}", str(resume_text or ""))}
+    skill_groups = parse_resume_skill_groups(sections.get("skills", []))
+    skill_items = [item for group in skill_groups for item in group["items"]]
     experience = parse_structured_experience_entries(sections.get("experience", []), document_words)
-    projects = parse_structured_project_entries(sections.get("projects", []), document_words)
+    projects = parse_structured_project_entries(sections.get("projects", []), document_words, skill_items)
     education = parse_structured_education_entries(sections.get("education", []), document_words)
+    layout_is_reliable = bool(experience or projects or education)
     certifications = (
         parse_structured_certification_lines(sections.get("certifications", []), document_words)
-        if experience or projects or education
+        if layout_is_reliable
         else []
+    )
+    achievements = (
+        parse_structured_activity_entries(sections.get("achievements", []), document_words) if layout_is_reliable else []
+    )
+    activities = (
+        parse_structured_activity_entries(sections.get("activities", []), document_words) if layout_is_reliable else []
     )
     parsed_names = {
         name
@@ -9348,6 +9989,8 @@ def parse_structured_resume_sections(resume_text: str) -> dict[str, Any]:
             ("projects", projects),
             ("education", education),
             ("certifications", certifications),
+            ("achievements", achievements),
+            ("activities", activities),
         )
         if value
     }
@@ -9372,6 +10015,13 @@ def parse_structured_resume_sections(resume_text: str) -> dict[str, Any]:
         "projects": projects,
         "education": education,
         "certifications": certifications,
+        "achievements": achievements,
+        "activities": activities,
+        "skill_groups": skill_groups,
+        "spoken_languages": extract_resume_spoken_languages(resume_text),
+        "headings": find_resume_section_heading_texts(resume_text),
+        # Lines under the resume's own Education heading, for when they do not parse.
+        "education_lines": [line for line in sections.get("education", []) if normalize_text(line)],
         # Evidence for the sentence-scoring fallbacks (experience/project bullets).
         "remaining_text": join_sections(excluded_names),
         # Everything not claimed by a parsed section, for certification lookups.
@@ -9452,6 +10102,16 @@ def format_structured_education_line(entry: dict[str, Any]) -> str:
     return clean_resume_sentence(line)
 
 
+def format_structured_activity_line(entry: dict[str, Any]) -> str:
+    title = str(entry.get("title") or "")
+    bullets = list(entry.get("bullets") or [])
+    return f"{title} - {bullets[0]}" if bullets else clean_resume_sentence(title)
+
+
+def is_resume_advice_placeholder(value: str) -> bool:
+    return normalize_text(value).startswith("Education details detected in the original resume")
+
+
 def format_structured_project_line(entry: dict[str, Any]) -> str:
     title = str(entry.get("title") or "")
     bullets = list(entry.get("bullets") or [])
@@ -9530,6 +10190,10 @@ def extract_project_title_lines(resume_text: str, limit: int = 6) -> list[str]:
         line = normalize_text(raw_line).split("|", 1)[0].strip(" |,-")
         normalized = normalize_match_text(line)
         if not normalized or len(line) > 120 or len(line.split()) > 16:
+            continue
+        if not re.match(r"[A-Z0-9]", line) or line.endswith((",", ";")) or not looks_like_resume_title_line(line):
+            # `documentation, practical implementation, and measurable project outcomes`
+            # is the wrapped end of a sentence, not a project name.
             continue
         if is_resume_section_heading(line) or normalized.startswith(action_starts):
             continue
@@ -9696,9 +10360,254 @@ def extract_certification_lines(resume_text: str, limit: int = 3) -> list[str]:
             continue
         if re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:\+?\d[\d\s().-]{7,}\d)", sentence):
             continue
+        if SCHOOL_CERTIFICATE_PATTERN.search(sentence) or re.search(
+            r"\b(?:of|in|and|for|the|with|to)\.?$", sentence.rstrip("."), re.I
+        ):
+            # `Malaysian Certificate of Education (SPM)` is a school qualification, and
+            # `Malaysian Certificate of` is half of one.
+            continue
         if any(term in normalized for term in known_cert_terms):
             certifications.append(sentence)
     return unique_clean_values(certifications, limit)
+
+
+SCHOOL_CERTIFICATE_PATTERN = re.compile(
+    r"\b(?:spm|stpm|uec|igcse|sijil\s+(?:pelajaran|tinggi)|certificat(?:e|ion)\s+of\s+education"
+    r"|higher\s+school\s+certificate|malaysian?\s+certificat)",
+    re.I,
+)
+
+
+# --- Draft text repairs ----------------------------------------------------------
+# PDF exports can split a word at a kerned letter pair (`T op`, `Y ear`, `W eb`) or
+# at an ff/fi ligature (`dif ficulties`, `of fering`), and the clean-up above
+# spaces out `3rd` and SPM grades (`3 rd`, `2 A 3 B`). These are repaired in the
+# text a draft is built from; the analysis keeps reading the text as extracted.
+LIGATURE_SPLIT_COMMON_WORDS = frozenset(
+    """
+    affect affected affordable afford certified certifying configuration conflict conflicts confident
+    different difference differences difficult difficulties difficulty effect effective effectively
+    efficiency efficient efficiently effort efforts flexible fluent influence official officer offer
+    offered offering offerings offers office specific specifically staff sufficient traffic workflow
+    workflows field fields final finance financial finding findings first fixed flow flows profile
+    profiles reflect reflected identified identify notification notifications classification
+    verification certificate certificates
+    """.split()
+)
+RESUME_COMMON_MISSPELLINGS = {
+    "universoty": "university",
+    "univeristy": "university",
+    "universty": "university",
+    "unversity": "university",
+    "univesity": "university",
+    "universtiy": "university",
+    "archieved": "achieved",
+    "acheived": "achieved",
+    "achived": "achieved",
+    "pratical": "practical",
+    "practicle": "practical",
+    "recieved": "received",
+    "experiance": "experience",
+    "managment": "management",
+    "developement": "development",
+    "enviroment": "environment",
+    "comunication": "communication",
+    "knowlege": "knowledge",
+    "sucessful": "successful",
+    "successfull": "successful",
+    "responsibilty": "responsibility",
+    "techonology": "technology",
+    "technolgy": "technology",
+    "programing": "programming",
+    "langauge": "language",
+    "langauges": "languages",
+    "certfication": "certification",
+    "maintainance": "maintenance",
+}
+
+
+def match_word_case(original: str, replacement: str) -> str:
+    if original.isupper():
+        return replacement.upper()
+    if original[:1].isupper():
+        return replacement[:1].upper() + replacement[1:]
+    return replacement
+
+
+def restore_resume_number_suffixes(text: str) -> str:
+    """Undo `3 rd`, `3 D` and `2 A 3 B` left by the digit/letter spacing clean-up."""
+
+    repaired = re.sub(r"\b(\d+) (st|nd|rd|th)\b", r"\1\2", text)
+    repaired = re.sub(r"\b([23]) D\b", r"\1D", repaired)
+    # SPM-style grade lists: `2 A 3 B 3 C 1 E` -> `2A 3B 3C 1E`.
+    return re.sub(
+        r"\b(?:\d{1,2} [A-G][+-]?(?:\s+|$)){2,}",
+        lambda match: re.sub(r"(\d{1,2}) ([A-G][+-]?)", r"\1\2", match.group(0)),
+        repaired,
+    )
+
+
+def repair_resume_text_for_generation(text: str) -> str:
+    """Undo PDF word splits and fix a few common misspellings before a draft is built."""
+
+    source = str(text or "")
+    if not source:
+        return source
+    known = get_ocr_vocabulary().known
+    document_words = {word.lower() for word in re.findall(r"[A-Za-z]{4,}", source)}
+
+    def is_dictionary_word(word: str) -> bool:
+        lowered = word.lower()
+        return lowered in LIGATURE_SPLIT_COMMON_WORDS or is_known_ocr_word(lowered, known)
+
+    def is_word(word: str) -> bool:
+        return is_dictionary_word(word) or word.lower() in document_words
+
+    # The broken pieces (`irtual`, `ficulties`) are in the resume text too, so a
+    # piece counts as a whole word only when the dictionary knows it; the joined
+    # word may also be one the resume prints elsewhere (`FITZO`, a course name).
+    def join_kerned_capital(match: re.Match[str]) -> str:
+        letter, rest = match.group(1), match.group(2)
+        if rest.lower() in KEYWORD_STOPWORDS or (len(rest) >= 4 and is_dictionary_word(rest)):
+            return match.group(0)
+        return letter + rest if is_word(letter + rest) else match.group(0)
+
+    def join_ligature_split(match: re.Match[str]) -> str:
+        left, right = match.group(1), match.group(2)
+        if len(right) >= 4 and is_dictionary_word(right):
+            return match.group(0)
+        if len(left) >= 3 and is_dictionary_word(left) and left.lower() not in {"dif", "suf", "ef", "af", "of"}:
+            return match.group(0)
+        return left + right if is_word(left + right) else match.group(0)
+
+    # `T op 80`, `Final Y ear Project`, `V irtual Clothing`, but not `Plan B in` or `2 A 3 B`.
+    repaired = re.sub(r"(?<![\w.&])(?<!\d )([B-HJ-Z]) ([a-z]{2,})\b", join_kerned_capital, source)
+    repaired = re.sub(r"\b([A-Za-z]{2,}) (f[a-z]{2,})\b", join_ligature_split, repaired)
+    repaired = restore_resume_number_suffixes(repaired)
+    return re.sub(
+        r"\b[A-Za-z]{6,}\b",
+        lambda match: match_word_case(match.group(0), RESUME_COMMON_MISSPELLINGS[match.group(0).lower()])
+        if match.group(0).lower() in RESUME_COMMON_MISSPELLINGS
+        else match.group(0),
+        repaired,
+    )
+
+
+# --- Internship availability and graduation for the summary -----------------------
+RESUME_AVAILABILITY_LABEL_PATTERN = re.compile(
+    r"\b(?:internship\s+(?:availability|period|duration|date)|available\s+for\s+(?:an?\s+)?internship"
+    r"|expected\s+internship(?:\s+(?:date|period|start))?|availability(?:\s+for\s+internship)?)\s*(?:date)?\s*[:\-]?\s*",
+    re.I,
+)
+RESUME_GRADUATION_PATTERN = re.compile(
+    rf"\b(?:expected\s+graduation(?:\s+date)?|expected\s+to\s+graduate(?:\s+in)?|graduating(?:\s+in)?"
+    rf"|graduation(?:\s+date)?|expected(?!\s+internship))\s*[:\-]?\s*"
+    rf"(?P<date>{RESUME_MONTH_PATTERN}\.?\s*(?:19|20)\d{{2}}|(?:19|20)\d{{2}})\b",
+    re.I,
+)
+RESUME_DURATION_PATTERN = re.compile(
+    r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*-?\s*(weeks?|months?)\b", re.I
+)
+
+
+def describe_availability_value(value: str) -> str:
+    """`March 2027 - August 2027 (24 Weeks)` -> `from March 2027 to August 2027 (24 weeks)`."""
+
+    text = normalize_text(value.split(" | ")[0])
+    duration_match = RESUME_DURATION_PATTERN.search(text)
+    duration = ""
+    if duration_match:
+        amount, unit = duration_match.group(1).lower(), duration_match.group(2).lower().rstrip("s")
+        duration = f"{amount} {unit}" + ("" if amount in {"1", "one"} else "s")
+    range_match = RESUME_DATE_RANGE_PATTERN.search(text)
+    if range_match:
+        start, _, end = format_resume_date_text(range_match.group(0)).partition(" - ")
+        description = f"from {start} to {end}" if end and end.lower() not in {"present", "now", "current"} else f"from {start}"
+    else:
+        single = re.search(rf"\b{RESUME_MONTH_PATTERN}\.?\s*(?:19|20)\d{{2}}\b", text, re.I)
+        if not single:
+            return ""
+        description = f"from {format_resume_date_text(single.group(0))}"
+    return f"{description} ({duration})" if duration else description
+
+
+def extract_resume_availability(resume_text: str) -> dict[str, str]:
+    """Find the internship period and expected graduation the resume states, if any."""
+
+    lines: list[str] = []
+    for raw_line in clean_resume_source_text(resume_text).splitlines():
+        line = normalize_text(raw_line)
+        if not line:
+            continue
+        if lines and RESUME_DANGLING_LABEL_PATTERN.search(lines[-1]) and RESUME_LABEL_VALUE_START_PATTERN.match(line):
+            # `... | Expected` + `September 2027`.
+            lines[-1] = f"{lines[-1]} {line}"
+            continue
+        lines.append(line)
+    internship = ""
+    graduation = ""
+    for index, line in enumerate(lines):
+        if not internship:
+            label_match = RESUME_AVAILABILITY_LABEL_PATTERN.search(line)
+            if label_match:
+                value = line[label_match.end():]
+                if not value.strip() and index + 1 < len(lines):
+                    # `INTERNSHIP AVAILABILITY` as a heading, the period on the next line.
+                    value = lines[index + 1]
+                internship = describe_availability_value(value)
+        if not graduation:
+            graduation_match = RESUME_GRADUATION_PATTERN.search(line)
+            if graduation_match:
+                graduation = format_resume_date_text(graduation_match.group("date"))
+            elif re.fullmatch(r"(?i)(?:expected\s+)?graduation(?:\s+date)?\s*:?", line) and index + 1 < len(lines):
+                next_match = re.match(rf"(?i)({RESUME_MONTH_PATTERN}\.?\s*(?:19|20)\d{{2}})\b", lines[index + 1])
+                if next_match:
+                    graduation = format_resume_date_text(next_match.group(1))
+    return {"internship": internship, "graduation": graduation}
+
+
+def add_spoken_language_group(skill_groups: list[dict[str, Any]], spoken_languages: list[str]) -> list[dict[str, Any]]:
+    """Add the resume's spoken languages as their own row unless a skill row already lists them."""
+
+    if not spoken_languages:
+        return skill_groups
+    listed = {normalize_match_text(item) for group in skill_groups for item in group.get("items") or []}
+    names = [re.sub(r"\s*\(.*$", "", language) for language in spoken_languages]
+    if sum(1 for name in names if normalize_match_text(name) in listed) >= max(1, len(names) // 2):
+        return skill_groups
+    return [*skill_groups, {"label": "Spoken Languages", "items": list(spoken_languages)}]
+
+
+def pick_summary_skills_from_groups(skill_groups: list[dict[str, Any]], limit: int = 6) -> list[str]:
+    """Short tool and technology names from the resume's own Skills section, for the summary."""
+
+    known = get_known_technology_terms()
+    candidates: list[str] = []
+    for group in skill_groups:
+        if re.search(r"\b(?:soft|interpersonal|personal|spoken|languages?\s+spoken)\b", str(group.get("label") or ""), re.I):
+            continue
+        for item in group.get("items") or []:
+            inner = re.findall(r"\(([^)]*)\)", item)
+            main = normalize_text(re.sub(r"\([^)]*\)", "", item))
+            candidates.append(main)
+            for piece in inner:
+                candidates.extend(part.strip() for part in piece.split(","))
+    short = [item for item in unique_skill_items(candidates) if 0 < len(item.split()) <= 3]
+    technical = [item for item in short if normalize_match_text(item) in known]
+    others = [item for item in short if item not in technical]
+    return (technical + others)[:limit]
+
+
+def build_availability_sentence(availability: dict[str, str]) -> str:
+    parts = []
+    if availability.get("internship"):
+        parts.append(f"available for internship {availability['internship']}")
+    if availability.get("graduation"):
+        parts.append(f"expected to graduate in {availability['graduation']}")
+    if not parts:
+        return ""
+    sentence = " and ".join(parts)
+    return sentence[:1].upper() + sentence[1:] + "."
 
 
 def extract_achievement_lines(resume_text: str, evidence_bullets: list[str], limit: int = 3) -> list[str]:
@@ -9757,6 +10666,7 @@ def build_generated_summary(
     matched_signals: list[str],
     project_count: int = 0,
     has_professional_experience: bool = False,
+    availability_sentence: str = "",
 ) -> str:
     top_skills = unique_clean_values(skills + matched_signals, 6)
     skill_text = ", ".join(top_skills[:5]) if top_skills else "computer science fundamentals"
@@ -9767,11 +10677,13 @@ def build_generated_summary(
         project_label = "documented project" if project_count == 1 else "documented projects"
         evidence_parts.append(f"{project_count} {project_label}")
     evidence_text = " and ".join(evidence_parts) or "academic and project work"
-    return (
+    summary = (
         f"Computer Science candidate targeting {target_role} roles with resume evidence in {skill_text}. "
         f"Background includes {evidence_text}, with focus on clear documentation, practical implementation, "
         "and measurable project outcomes."
     )
+    # The internship period and expected graduation, only when the resume gives them.
+    return f"{summary} {availability_sentence}" if availability_sentence else summary
 
 
 def format_resume_keyword(value: str) -> str:
@@ -9878,14 +10790,14 @@ def format_resume_keyword(value: str) -> str:
     return " ".join(word.upper() if word in {"api", "sql", "ui", "ux"} else word.capitalize() for word in keyword.split())
 
 
-def categorize_resume_skills(skills: list[str]) -> list[dict[str, Any]]:
+def categorize_resume_skills(skills: list[str], keep_unmatched: bool = False) -> list[dict[str, Any]]:
     group_rules: list[tuple[str, set[str]]] = [
-        ("Languages", {"java", "python", "javascript", "typescript", "sql", "c", "c#", "c++", "php", "ruby", "go", "kotlin", "swift", "dart"}),
-        ("Frontend / Mobile", {"net maui", "html", "css", "javascript", "typescript", "react", "angular", "vue", "tailwind css", "bootstrap", "ui", "ux"}),
+        ("Languages", {"java", "python", "javascript", "typescript", "sql", "c", "c#", "c++", "php", "ruby", "go", "kotlin", "swift", "dart", "r"}),
+        ("Frontend / Mobile", {"net maui", "html", "css", "javascript", "typescript", "react", "angular", "vue", "tailwind css", "bootstrap", "ui", "ux", "flutter", "react native", "figma"}),
         ("Backend / APIs", {"node js", "express js", "spring boot", "rest apis", "rest api", "api", "api integration", "google gemini api", "flask", "django", "fastapi", "net", "asp net", "laravel", "php"}),
         ("Databases", {"mysql", "supabase", "firebase", "postgresql", "mongodb", "oracle", "sqlite", "sql server", "database administration"}),
-        ("AI / Data", {"machine learning", "nlp", "data analysis", "prompt engineering"}),
-        ("Tools", {"git", "github", "google maps api", "postman", "android studio", "visual studio code", "docker", "kubernetes", "jenkins", "linux", "aws", "azure", "google cloud", "gcp", "excel", "tableau", "power bi"}),
+        ("AI / Data", {"machine learning", "nlp", "data analysis", "prompt engineering", "pandas", "numpy", "opencv", "mediapipe", "tensorflow", "pytorch", "scikit learn", "spss", "jupyter notebook"}),
+        ("Tools", {"git", "github", "google maps api", "postman", "android studio", "visual studio code", "vs code", "docker", "kubernetes", "jenkins", "linux", "aws", "azure", "google cloud", "gcp", "excel", "microsoft excel", "tableau", "power bi", "wireshark", "kali linux", "virtualbox", "windows", "google forms"}),
         ("Concepts", {"oop", "object oriented programming", "full stack development", "fullstack", "software development", "software testing", "qa testing", "troubleshooting", "sdlc", "agile", "scrum", "ci cd", "system design", "problem solving"}),
     ]
     low_value_terms = {
@@ -9917,19 +10829,29 @@ def categorize_resume_skills(skills: list[str]) -> list[dict[str, Any]]:
         "Concepts": ["OOP", "Full-Stack Development", "Software Testing", "Troubleshooting", "SDLC", "Agile", "Scrum", "CI/CD", "System Design", "Problem Solving"],
     }
 
-    for skill in unique_clean_values(skills, 36):
-        display = format_resume_keyword(skill)
+    unmatched: list[str] = []
+    for skill in unique_skill_items(skills, 36):
+        # The resume's own skill names keep their spelling (`PyQt6`, `OpenCV`).
+        display = canonical_skill_item(skill) if keep_unmatched else format_resume_keyword(skill)
         normalized_display = normalize_match_text(display)
         normalized_skill = normalize_match_text(skill)
         if normalized_skill in low_value_terms and normalized_display in low_value_terms:
             continue
+        matched = False
         for index, (_, terms) in enumerate(group_rules):
             if normalized_skill in terms or normalized_display in terms or any(term in normalized_skill for term in terms if len(term) > 4):
                 groups[index]["items"].append(display)
+                matched = True
+                if keep_unmatched:
+                    break
+        if not matched and keep_unmatched:
+            unmatched.append(display)
+    if unmatched:
+        groups.append({"label": "Other", "items": unmatched})
 
     clean_groups = []
     for group in groups:
-        items = unique_clean_values(group["items"], 8)
+        items = unique_skill_items(group["items"], 12 if keep_unmatched else 8)
         order_map = {
             normalize_match_text(item): index
             for index, item in enumerate(preferred_order.get(group["label"], []))
@@ -9944,6 +10866,231 @@ def categorize_resume_skills(skills: list[str]) -> list[dict[str, Any]]:
         if items:
             clean_groups.append({"label": group["label"], "items": items})
     return clean_groups
+
+
+def unique_skill_items(values: Iterable[Any], limit: int | None = None) -> list[str]:
+    """Like unique_clean_values, but `C#`, `C++` and `C` stay three different skills."""
+
+    seen: set[str] = set()
+    items: list[str] = []
+    for value in values:
+        cleaned = normalize_text(str(value or ""))
+        key = re.sub(r"[^a-z0-9+#.]+", " ", cleaned.lower()).strip(" .")
+        if not cleaned or not key or key in seen:
+            continue
+        seen.add(key)
+        items.append(cleaned)
+        if limit is not None and len(items) >= limit:
+            break
+    return items
+
+
+def canonical_skill_item(item: str) -> str:
+    """`Html` -> `HTML`, `javascript` -> `JavaScript`, but `PyQt6` and `OpenCV` stay as written."""
+
+    text = normalize_text(item)
+    formatted = format_resume_keyword(text)
+    if formatted.lower() == text.lower() and (text.islower() or re.fullmatch(r"[A-Z][a-z]+", text)):
+        return formatted
+    return text
+
+
+# Technologies that students list but the analysis vocabulary does not name.
+RESUME_EXTRA_TECHNOLOGY_TERMS = (
+    "Android Studio", "Arduino", "Canva", "Figma", "Firebase", "Flutter", "Google Forms", "Jupyter Notebook",
+    "Kali Linux", "MediaPipe", "Microsoft Excel", "NumPy", "OpenCV", "Pandas", "PyQt6", "PyQt5", "Raspberry Pi",
+    "SPSS", "SQLite", "Tkinter", "Unity", "VirtualBox", "VMware", "Visual Studio Code", "VS Code", "Wireshark",
+    "XAMPP", "Excel", "Power BI", "Tableau", "Postman", "Docker", "Git", "GitHub", "Linux", "Windows",
+)
+# Words that make up skill-group labels (`Frameworks & Libraries`, `Hard Skills`).
+SKILL_LABEL_WORDS = frozenset(
+    """
+    ai and analysis analytics apis automation back backend business cloud computer concepts control core creative
+    cyber cybersecurity data database databases design dev development devices devops digital editing editors
+    end engineering framework frameworks front frontend hard hardware ide ides interpersonal key language languages
+    libraries library management markup methodologies methodology ml mobile network networking office operating
+    other others platform platforms productivity professional programming prototyping query research scripting
+    security skill skills soft software stack systems technical technologies technology testing tool tools ui ux
+    version visualization web
+    """.split()
+) | {"&", "/", "-", "+"}
+# The last word of a label: `Programming Languages`, `Frameworks & Libraries`, `Databases & Tools`.
+SKILL_LABEL_HEAD_WORDS = frozenset(
+    """
+    apis cloud concepts control cybersecurity databases devops frameworks frontend backend languages libraries
+    methodologies mobile networking others platforms productivity prototyping security skills software systems
+    technologies testing tools
+    """.split()
+)
+SKILL_TABLE_HEADER_PATTERN = re.compile(
+    r"^(?:skill\s+)?(?:category|categories|area|areas|type|skills?)\s+(?:technologies|tools|skills|proficiency|level"
+    r"|details|items)\b",
+    re.I,
+)
+
+
+def split_resume_skill_items(text: str) -> list[str]:
+    """Split `Python, C++, and Figma (Wireframing, User Flows).` at top-level commas."""
+
+    value = normalize_text(text).strip(" .;")
+    items: list[str] = []
+    depth = 0
+    buffer = ""
+    for character in value:
+        if character in "([":
+            depth += 1
+        elif character in ")]" and depth:
+            depth -= 1
+        if depth == 0 and character in ",;|•":
+            items.append(buffer)
+            buffer = ""
+            continue
+        buffer += character
+    items.append(buffer)
+    cleaned: list[str] = []
+    for item in items:
+        item = re.sub(r"^(?:and|&)\s+", "", normalize_text(item).strip(" .:-"), flags=re.I)
+        if item:
+            cleaned.append(canonical_skill_item(item))
+    return cleaned
+
+
+def split_skill_label_prefix(text: str) -> tuple[str, str]:
+    """`Databases & Tools SQLite, Git` (a table row without a colon) -> label and items."""
+
+    words = text.split()
+    best = 0
+    for index, word in enumerate(words[:6]):
+        lowered = word.lower().strip(",")
+        if lowered not in SKILL_LABEL_WORDS or word.endswith(","):
+            break
+        if lowered in SKILL_LABEL_HEAD_WORDS:
+            best = index + 1
+    if not best or best == len(words):
+        return "", text
+    return " ".join(words[:best]), " ".join(words[best:])
+
+
+def is_skill_label_line(text: str) -> bool:
+    words = text.rstrip(":").split()
+    return (
+        0 < len(words) <= 4
+        and "," not in text
+        and all(word.lower() in SKILL_LABEL_WORDS for word in words)
+        and words[-1].lower() in SKILL_LABEL_HEAD_WORDS | {"ai", "data", "design", "ux", "web", "dev"}
+    )
+
+
+def parse_resume_skill_groups(lines: list[str]) -> list[dict[str, Any]]:
+    """Read the resume's own Skills section as labelled groups, keeping its wording.
+
+    Handles `Label: items`, a label on its own line followed by its items, table
+    rows without a colon (`Programming Languages  Python`), sub-headings such as
+    `Hard Skills` with one item per line, and plain lists. Returns nothing when
+    the section looks like prose, so the caller can fall back.
+    """
+
+    groups: list[dict[str, Any]] = []
+
+    def add(label: str, items: list[str]) -> None:
+        label = normalize_text(label).strip(" :")
+        if groups and groups[-1]["label"] == label:
+            groups[-1]["items"].extend(items)
+        else:
+            groups.append({"label": label, "items": list(items)})
+
+    logical_lines: list[dict[str, Any]] = []
+    for line in build_resume_section_logical_lines(lines):
+        previous = logical_lines[-1] if logical_lines else None
+        words = line["text"].split()
+        if (
+            previous is not None
+            and words
+            and len(words) <= 3
+            and "," not in line["text"]
+            and all(word.lower() in SKILL_LABEL_WORDS for word in words)
+            and all(word.lower() in SKILL_LABEL_WORDS for word in previous["text"].split())
+            and (previous["text"].split()[-1].lower() not in SKILL_LABEL_HEAD_WORDS or words[0].lower() in {"&", "and", "/"})
+        ):
+            # A label wrapped in a table cell: `Programming` + `Languages`, `Development Tools` + `& Platforms`.
+            previous["text"] = f"{previous['text']} {line['text']}"
+            continue
+        logical_lines.append(dict(line))
+
+    for line in logical_lines:
+        words = line["text"].split()
+        if starts_with_resume_action_verb(line["text"]) and len(words) >= 4 and line["text"].count(",") < len(words) / 3:
+            # `Designed basic conversation flow and NLP logic`: project points from
+            # another column, so this is not a clean Skills section.
+            return []
+
+    pending_label = ""
+    open_label = ""
+    # The labelled line before, when its list may carry on over the next line.
+    continued_line = ""
+    for line in logical_lines:
+        text = normalize_text(line["text"])
+        if not text or SKILL_TABLE_HEADER_PATTERN.match(text):
+            continue
+        label, separator, rest = text.partition(":")
+        if separator and 0 < len(label.split()) <= 6 and not re.search(r"[\d,()]", label):
+            if rest.strip():
+                add(label, split_resume_skill_items(rest))
+                pending_label = open_label = ""
+                continued_line = text
+            else:
+                pending_label = label
+                continued_line = ""
+            continue
+        if pending_label:
+            add(pending_label, split_resume_skill_items(text))
+            pending_label = ""
+            continued_line = text
+            continue
+        if is_skill_label_line(text):
+            open_label = text.rstrip(":")
+            continued_line = ""
+            continue
+        prefix, rest = split_skill_label_prefix(text)
+        if prefix and not open_label:
+            add(prefix, split_resume_skill_items(rest))
+            continued_line = text
+            continue
+        items = split_resume_skill_items(text)
+        if continued_line and groups and groups[-1]["items"] and not open_label and items:
+            # `UX Research: User Research, Behavioral & Usability` + `Evaluation, Survey
+            # Design`: a wrapped list. Without a comma at the break, the item goes on.
+            if not continued_line.rstrip().endswith((",", ";", ".")) and not line["marker"]:
+                groups[-1]["items"][-1] = normalize_text(groups[-1]["items"][-1] + " " + items.pop(0))
+            groups[-1]["items"].extend(items)
+            continued_line = text
+            continue
+        add(open_label, items)
+
+    clean_groups: list[dict[str, Any]] = []
+    total = 0
+    long_items = 0
+    for group in groups:
+        items = []
+        for item in group["items"]:
+            # Words outside brackets: `Figma (Wireframing, ...)` counts as one word.
+            if len(re.sub(r"\([^)]*\)", "", item).split()) > 7:
+                long_items += 1
+                continue
+            items.append(item)
+        items = unique_skill_items(items, 14)
+        total += len(items)
+        if items:
+            clean_groups.append({"label": group["label"], "items": items})
+    if total < 2 or long_items > total:
+        return []
+    labelled = [group for group in clean_groups if group["label"]]
+    unlabelled_items = [item for group in clean_groups if not group["label"] for item in group["items"]]
+    if unlabelled_items:
+        # A plain list (`Python, Java, React`) is grouped the usual way; names the
+        # groups do not know go under `Other` rather than being dropped.
+        labelled.extend(categorize_resume_skills(unlabelled_items, keep_unmatched=True))
+    return labelled[:9]
 
 
 def extract_source_resume_skills(resume_text: str) -> list[str]:
@@ -10008,11 +11155,24 @@ def get_generated_resume_entry_blocks(sections: dict[str, Any], section_key: str
         return [
             {
                 "title": str(entry.get("title") or ""),
-                "details": [str(value) for value in (entry.get("technologies"), entry.get("dates")) if value],
+                "details": [
+                    str(value) for value in (entry.get("role"), entry.get("technologies"), entry.get("dates")) if value
+                ],
                 "bullets": [str(bullet) for bullet in entry.get("bullets") or [] if bullet],
             }
             for entry in sections.get("project_entries") or []
             if isinstance(entry, dict)
+        ]
+    if section_key in ("achievements", "activities"):
+        entries_key = "achievement_entries" if section_key == "achievements" else "activity_entries"
+        return [
+            {
+                "title": str(entry.get("title") or ""),
+                "details": [str(value) for value in entry.get("details") or [] if value],
+                "bullets": [str(bullet) for bullet in entry.get("bullets") or [] if bullet],
+            }
+            for entry in sections.get(entries_key) or []
+            if isinstance(entry, dict) and entry.get("title")
         ]
     if section_key == "education":
         return [
@@ -10033,6 +11193,19 @@ def get_generated_resume_entry_blocks(sections: dict[str, Any], section_key: str
             if isinstance(entry, dict)
         ]
     return []
+
+
+def get_generated_resume_section_order(template: dict[str, Any]) -> list[tuple[str, str]]:
+    """Body sections after the summary and skills, with their headings, for every renderer."""
+
+    return [
+        ("experience_bullets", str(template.get("experience_heading") or "Professional Experience")),
+        ("projects", str(template.get("project_heading") or "Projects")),
+        ("certifications", str(template.get("certification_heading") or "Certifications")),
+        ("achievements", str(template.get("achievement_heading") or "Achievements")),
+        ("activities", str(template.get("activities_heading") or "Leadership & Activities")),
+        ("education", str(template.get("education_heading") or "Education")),
+    ]
 
 
 def build_generated_resume_plain_text(draft: dict[str, Any]) -> str:
@@ -10064,14 +11237,7 @@ def build_generated_resume_plain_text(draft: dict[str, Any]) -> str:
     for group in sections.get("skill_groups") or []:
         lines.append(f"{group['label']}: " + ", ".join(group["items"]))
 
-    section_order = [
-        ("experience_bullets", str(template.get("experience_heading") or "Project / Experience Highlights")),
-        ("projects", str(template.get("project_heading") or "Projects")),
-        ("certifications", str(template.get("certification_heading") or "Certifications")),
-        ("achievements", str(template.get("achievement_heading") or "Achievements")),
-        ("education", str(template.get("education_heading") or "Education")),
-    ]
-    for section_key, section_heading in section_order:
+    for section_key, section_heading in get_generated_resume_section_order(template):
         entry_blocks = get_generated_resume_entry_blocks(sections, section_key)
         items = real_resume_items(list(sections.get(section_key) or []))
         if not items and not entry_blocks:
@@ -10150,11 +11316,13 @@ def build_generated_resume_html(draft: dict[str, Any]) -> str:
             rendered_items = "".join(f"<li>{html_escape(str(item))}</li>" for item in items)
         return f"<h2>{html_escape(heading)}</h2><ul>{rendered_items}</ul>"
 
+    # One `Label: items` line per group, as in the PDF: a label column wraps long
+    # labels such as `Programming` / `Languages`.
     skill_group_html = "".join(
-        "<div class=\"skill-row\">"
-        f"<strong>{html_escape(group['label'])}</strong>"
+        "<p class=\"skill-row\">"
+        f"<strong>{html_escape(group['label'])}:</strong> "
         f"<span>{html_escape(', '.join(group['items']))}</span>"
-        "</div>"
+        "</p>"
         for group in sections.get("skill_groups") or []
     )
     sample_banner_html = ""
@@ -10180,7 +11348,7 @@ def build_generated_resume_html(draft: dict[str, Any]) -> str:
         ".role{margin:0 0 3px;font-weight:700;color:#111;font-size:11pt;text-transform:none;letter-spacing:0}"
         ".contact{margin:0;color:#111;font-size:10pt;letter-spacing:0}"
         "h2{font-size:11pt;letter-spacing:0;text-transform:uppercase;color:#111;border-bottom:1px solid #555;padding-bottom:2px;margin:14px 0 7px;font-weight:700}"
-        "p{margin:0 0 7px}.skill-row{display:grid;grid-template-columns:1.25in 1fr;gap:10px;margin:3px 0;font-size:10.5pt}"
+        "p{margin:0 0 7px}.skill-row{margin:3px 0;font-size:10.5pt}"
         ".skill-row strong{color:#111}.skill-row span{color:#111}"
         "ul{margin:0 0 0 18px;padding:0;list-style-position:outside}li{margin:4px 0;font-size:10.5pt;break-inside:avoid}"
         ".education-item strong,.education-item span{display:block}.education-item span{margin-top:1px}"
@@ -10200,12 +11368,8 @@ def build_generated_resume_html(draft: dict[str, Any]) -> str:
         f"<p class=\"summary\">{html_escape(sections['professional_summary'])}</p>"
         f"<h2>{html_escape(template.get('skills_heading') or 'Core Skills')}</h2>"
         f"{skill_group_html}"
-        f"{section_html('experience_bullets', str(template.get('experience_heading') or 'Project / Experience Highlights'))}"
-        f"{section_html('projects', str(template.get('project_heading') or 'Projects'))}"
-        f"{section_html('certifications', str(template.get('certification_heading') or 'Certifications'))}"
-        f"{section_html('achievements', str(template.get('achievement_heading') or 'Achievements'))}"
-        f"{section_html('education', str(template.get('education_heading') or 'Education'))}"
-        "</main></body></html>"
+        + "".join(section_html(key, heading) for key, heading in get_generated_resume_section_order(template))
+        + "</main></body></html>"
     )
 
 
@@ -10304,6 +11468,7 @@ def build_generated_resume_pdf_buffer(draft: dict[str, Any]) -> BytesIO:
             fontSize=9,
             leading=11,
             textColor=colors.black,
+            spaceAfter=2,
         ),
         "bullet": ParagraphStyle(
             "ResumeBullet",
@@ -10367,31 +11532,18 @@ def build_generated_resume_pdf_buffer(draft: dict[str, Any]) -> BytesIO:
     story.append(Paragraph(html_escape(str(sections.get("professional_summary") or "")), styles["body"]))
 
     story.extend(heading(str(template.get("skills_heading") or "Technical Skills")))
-    skill_rows = []
+    # One `Label: items` line per group. A label column would wrap long labels
+    # (`Programming` / `Languages`), and an ATS then reads `Languages` as a heading.
     for group in sections.get("skill_groups") or []:
-        skill_rows.append([
-            Paragraph(html_escape(str(group.get("label") or "Skills")), styles["skill_label"]),
-            Paragraph(html_escape(", ".join(group.get("items") or [])), styles["skill_value"]),
-        ])
-    if skill_rows:
-        skill_table = Table(skill_rows, colWidths=[1.35 * inch, 5.65 * inch], hAlign="LEFT")
-        skill_table.setStyle(TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 2),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-        ]))
-        story.append(skill_table)
+        story.append(
+            Paragraph(
+                "<b>" + html_escape(str(group.get("label") or "Skills")) + ":</b> "
+                + html_escape(", ".join(group.get("items") or [])),
+                styles["skill_value"],
+            )
+        )
 
-    section_order = [
-        ("experience_bullets", str(template.get("experience_heading") or "Professional Experience And Projects")),
-        ("projects", str(template.get("project_heading") or "Projects")),
-        ("certifications", str(template.get("certification_heading") or "Certifications")),
-        ("achievements", str(template.get("achievement_heading") or "Achievements")),
-        ("education", str(template.get("education_heading") or "Education")),
-    ]
-    for section_key, section_heading in section_order:
+    for section_key, section_heading in get_generated_resume_section_order(template):
         entry_blocks = get_generated_resume_entry_blocks(sections, section_key)
         items = real_resume_items(list(sections.get(section_key) or []))
         if not items and not entry_blocks:
@@ -11688,7 +12840,9 @@ def build_generated_resume_payload(
         resume_source,
         (candidate_name, str(safe_analysis.get("uploaded_resume_name") or "")),
     )[0]
-    content_source = "" if source_is_excerpt else own_resume_text
+    # Word splits from the PDF export (`T op`, `dif ficulties`) are repaired in the
+    # text the draft is written from.
+    content_source = "" if source_is_excerpt else repair_resume_text_for_generation(own_resume_text)
 
     resume_summary = safe_analysis.get("resume_summary") or {}
     role_recommendation = safe_analysis.get("role_recommendation") or {}
@@ -11724,7 +12878,7 @@ def build_generated_resume_payload(
     skills = unique_clean_values(existing_skills + matched_signals, 28)
     if not skills:
         skills = ["Programming fundamentals", "Problem solving", "Technical documentation"]
-    display_skills = unique_clean_values([format_resume_keyword(skill) for skill in skills], 28)
+    display_skills = unique_skill_items([format_resume_keyword(skill) for skill in skills], 28)
     if ".NET MAUI" in display_skills:
         display_skills = [skill for skill in display_skills if skill != ".NET"]
     display_matched_signals = unique_clean_values([format_resume_keyword(signal) for signal in matched_signals], 12)
@@ -11740,6 +12894,7 @@ def build_generated_resume_payload(
         # A name inside the excerpt may be a referee's, not the candidate's.
         contact["name"] = normalize_text(candidate_name) or filename_name or "Candidate Name"
     structured_sections = parse_structured_resume_sections(content_source)
+    availability = extract_resume_availability(content_source)
     education_entries = list(structured_sections["education"])
     experience_entries = list(structured_sections["experience"])
     project_entries = list(structured_sections["projects"])[:6]
@@ -11755,6 +12910,14 @@ def build_generated_resume_payload(
             extract_education_lines(content_source, list(resume_summary.get("education_markers") or [])),
             content_source,
         )
+        if (not education_lines or is_resume_advice_placeholder(education_lines[0])) and structured_sections["education_lines"]:
+            # The Education section could not be split into qualifications; its own
+            # lines are still better than a note asking the student to add them.
+            education_lines = [
+                polish_structured_resume_text(line["text"], set(), sentence=False)
+                for line in build_resume_section_logical_lines(structured_sections["education_lines"])
+                if not EDUCATION_AVAILABILITY_LINE_PATTERN.match(line["text"])
+            ][:5]
     evidence_bullets = extract_resume_evidence_sentences(
         evidence_source,
         skills + matched_signals + important_keywords,
@@ -11781,7 +12944,13 @@ def build_generated_resume_payload(
     certification_lines = list(structured_sections["certifications"]) or extract_certification_lines(
         structured_sections["unclaimed_text"] if evidence_source is not content_source else content_source
     )
-    achievement_lines = extract_achievement_lines(content_source, evidence_bullets)
+    achievement_entries = list(structured_sections["achievements"])
+    activity_entries = list(structured_sections["activities"])
+    achievement_lines = (
+        [format_structured_activity_line(entry) for entry in achievement_entries]
+        if achievement_entries
+        else extract_achievement_lines(content_source, evidence_bullets)
+    )
     claimed_keys = {normalize_match_text(project) for project in project_bullets}
     claimed_keys.update(normalize_match_text(bullet) for bullet in experience_bullets)
     claimed_keys.update(
@@ -11789,10 +12958,12 @@ def build_generated_resume_payload(
         for entry in project_entries + education_entries
         for bullet in entry.get("bullets") or entry.get("details") or []
     )
-    achievement_lines = unique_clean_values(
-        [achievement for achievement in achievement_lines if normalize_match_text(achievement) not in claimed_keys],
-        3,
-    )
+    if not achievement_entries:
+        achievement_lines = unique_clean_values(
+            [achievement for achievement in achievement_lines if normalize_match_text(achievement) not in claimed_keys],
+            3,
+        )
+    own_skill_groups = list(structured_sections["skill_groups"])
 
     guidance_notes: list[str] = []
     for keyword in display_missing_keywords[: max(0, 5 - len(experience_bullets))]:
@@ -11814,17 +12985,27 @@ def build_generated_resume_payload(
     sections = {
         "professional_summary": build_generated_summary(
             role,
-            display_skills,
-            display_matched_signals,
+            pick_summary_skills_from_groups(own_skill_groups) or display_skills,
+            [] if own_skill_groups else display_matched_signals,
             len(project_bullets),
             has_professional_experience,
+            build_availability_sentence(availability),
         ),
-        "technical_skills": display_skills,
-        "skill_groups": categorize_resume_skills(display_skills),
+        # The resume's own skill groups keep every tool it lists (`Flutter`, `SPSS`);
+        # without a readable Skills section the detected skills are grouped instead.
+        "technical_skills": (
+            unique_clean_values([item for group in own_skill_groups for item in group["items"]], 40)
+            if own_skill_groups
+            else display_skills
+        ),
+        "skill_groups": add_spoken_language_group(
+            own_skill_groups or categorize_resume_skills(display_skills), structured_sections.get("spoken_languages") or []
+        ),
         "experience_bullets": experience_bullets if experience_entries else experience_bullets[:6],
         "projects": project_bullets[:6],
         "certifications": certification_lines[:5] if structured_sections["certifications"] else certification_lines[:3],
-        "achievements": achievement_lines[:3],
+        "achievements": achievement_lines[:6] if achievement_entries else achievement_lines[:3],
+        "activities": [format_structured_activity_line(entry) for entry in activity_entries],
         "education": education_lines,
         "keyword_targets": display_missing_keywords[:6],
         # Grouped entries keep each bullet under its own job, project, or
@@ -11832,8 +13013,18 @@ def build_generated_resume_payload(
         "experience_entries": experience_entries,
         "project_entries": project_entries,
         "education_entries": education_entries,
+        "achievement_entries": achievement_entries,
+        "activity_entries": activity_entries,
     }
     completeness = build_section_completeness(sections)
+    source_headings = structured_sections["headings"]
+    template_profile = {
+        **template_profile,
+        "achievement_heading": format_resume_section_heading(
+            source_headings.get("achievements", "") if achievement_entries else "", "Achievements"
+        ),
+        "activities_heading": format_resume_section_heading(source_headings.get("activities", ""), "Leadership & Activities"),
+    }
     ats_notes = [
         "Part 8 recommendation target: generate the resume for " + role + ".",
         "Draft uses extracted resume evidence. Missing optional content is shown here as guidance instead of inside the resume body.",
