@@ -211,7 +211,17 @@ h1, h2, h3, .font-headline {
 .admin-list-score { text-align: right; white-space: nowrap; }
 .admin-list-score strong { display: block; color: var(--admin-ink); font-size: .92rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .admin-list-score small { color: var(--admin-muted); font-size: .74rem; font-weight: 700; }
-.admin-list-score .admin-gain { color: var(--admin-teal-deep); }
+.admin-list-score .admin-gain, .admin-recheck-scores .admin-gain { color: var(--admin-teal-deep); }
+.admin-objective { margin-top: 1rem; }
+.admin-recheck-list { margin-top: 1rem; }
+.admin-recheck-list summary { cursor: pointer; font-size: .875rem; font-weight: 800; }
+.admin-recheck-list ul { display: grid; gap: .45rem; margin-top: .75rem; }
+@media (min-width: 1024px) { .admin-recheck-list ul { max-height: 22rem; overflow-y: auto; } }
+.admin-recheck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .75rem; padding: .55rem .75rem; border-radius: .75rem; }
+.admin-recheck-row p { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-recheck-name { font-size: .875rem; font-weight: 800; }
+.admin-recheck-role { grid-column: 1; font-size: .75rem; }
+.admin-recheck-scores { grid-column: 2; grid-row: 1 / span 2; font-size: .875rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-row-actions { display: flex; gap: .35rem; }
 .admin-row-actions .icon-button { width: 2.15rem; height: 2.15rem; }
 .admin-list-empty { padding: 2rem .5rem; color: var(--admin-muted); font-size: .875rem; font-weight: 700; text-align: center; }
@@ -268,7 +278,9 @@ h1, h2, h3, .font-headline {
 .admin-draft-frame { display: block; width: 100%; max-width: 46rem; height: 70vh; height: 70dvh; min-height: 26rem; margin: 0 auto; border: 1px solid var(--admin-line); border-radius: 10px; background: #fff; box-shadow: 0 10px 26px rgba(22, 35, 56, .08); }
 .pill {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  white-space: nowrap;
   border-radius: 999px;
   padding: 0.2rem 0.55rem;
   font-size: 0.72rem;
@@ -411,7 +423,7 @@ html[data-theme="dark"] .admin-list-name{color:var(--admin-ink)}
 html[data-theme="dark"] .admin-list-meta{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-list-score strong{color:var(--admin-ink)}
 html[data-theme="dark"] .admin-list-score small{color:var(--admin-muted)}
-html[data-theme="dark"] .admin-list-score .admin-gain{color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
+html[data-theme="dark"] .admin-list-score .admin-gain,html[data-theme="dark"] .admin-recheck-scores .admin-gain{color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
 html[data-theme="dark"] .admin-list-empty{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-list-foot{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-pager button{border-color:var(--admin-line);background-image:none;background-color:#1f252c;color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
@@ -518,6 +530,7 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
       <p class="admin-eyebrow text-xs font-bold uppercase text-secondary">Live activity</p>
       <h2 id="adminOverviewTitle">A clearer view of <span>what is happening.</span></h2>
       <p>These totals come from registered accounts and recorded resume activity. Open the sections below for the detailed data.</p>
+      <p class="admin-objective"><span class="pill bg-primary-fixed text-primary">Objective i</span></p>
     </div>
     <div id="adminMetricGrid" class="admin-overview-rows" aria-label="Live system activity totals"></div>
   </section>
@@ -525,15 +538,21 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
   <section class="admin-summary-grid mx-auto grid max-w-7xl gap-4 px-4 pb-6 sm:px-6 lg:px-8">
     <article class="data-card admin-improvement-card p-5">
       <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="font-headline text-xl font-extrabold text-primary">Estimated resume improvement</h2>
+        <h2 class="font-headline text-xl font-extrabold text-primary">Measured improvement</h2>
+        <span class="pill bg-primary-fixed text-primary">Objective iii</span>
       </div>
-      <p class="mb-5 text-sm leading-6 text-on-surface-variant">After scores estimate potential gains from suggested changes. They do not measure a revised resume.</p>
+      <p class="mb-5 text-sm leading-6 text-on-surface-variant">Same student, same role: first check vs latest check.</p>
       <div id="improvementGrid" class="grid gap-3 sm:grid-cols-2"></div>
+      <details id="improvementStudents" class="admin-recheck-list" hidden>
+        <summary id="improvementStudentsToggle" class="text-secondary"></summary>
+        <ul id="improvementStudentList"></ul>
+      </details>
     </article>
 
     <article class="data-card p-5">
       <div class="mb-5 flex items-center justify-between gap-3">
         <h2 class="font-headline text-xl font-extrabold text-primary">Evaluation Score Bands</h2>
+        <span class="pill bg-primary-fixed text-primary">Objective ii</span>
       </div>
       <div id="scoreDistributionBars" class="space-y-4"></div>
     </article>
@@ -541,6 +560,7 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
     <article class="data-card p-5">
       <div class="mb-5 flex items-center justify-between gap-3">
         <h2 class="font-headline text-xl font-extrabold text-primary">Top Evaluated Roles</h2>
+        <span class="pill bg-primary-fixed text-primary">Objective ii</span>
       </div>
       <div id="evaluatedRoleBars" class="space-y-4"></div>
     </article>
@@ -604,6 +624,7 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
   <section class="admin-dataset-heading mx-auto max-w-7xl px-4 pb-4 pt-4 sm:px-6 lg:px-8">
     <div class="mb-4 flex items-center justify-between gap-3">
       <h2 class="font-headline text-2xl font-extrabold text-primary">EMASCO/MASCO Dataset Overview</h2>
+      <span class="pill bg-primary-fixed text-primary">Objective ii</span>
     </div>
     <div id="datasetMetricGrid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
   </section>
@@ -1100,7 +1121,7 @@ function renderAdminMetrics(summary) {
     { label: "Registered users", value: summary.registered_users, detail: "Accounts currently registered." },
     { label: "Resume evaluations", value: summary.resume_evaluations, detail: "Analyses recorded by the system." },
     { label: "Users evaluated", value: summary.evaluating_users, detail: "Accounts with at least one analysis." },
-    { label: "Download records", value: summary.download_records, detail: "Saved download activity records." }
+    { label: "Download records", value: summary.download_records, detail: "Optimised resumes downloaded." }
   ];
   const container = document.getElementById("adminMetricGrid");
   container.innerHTML = metrics.map((item) => `
@@ -1112,23 +1133,53 @@ function renderAdminMetrics(summary) {
   startCountUps(container);
 }
 
-function renderImprovement(summary) {
-  if (!Number(summary.resume_evaluations || 0)) {
-    document.getElementById("improvementGrid").innerHTML = '<p class="col-span-full rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">No resume evaluations yet. Estimates will appear after the first analysis.</p>';
+function formatChange(value) {
+  const number = Number(value || 0);
+  if (number > 0) return "+" + scoreFormatter.format(number);
+  if (number < 0) return "\u2212" + scoreFormatter.format(Math.abs(number));
+  return "0";
+}
+
+function changeClass(value) {
+  const number = Number(value || 0);
+  if (number >= 1) return "admin-gain";
+  if (number <= -1) return "text-error";
+  return "";
+}
+
+// Real re-checks only: the same student checked the same role again.
+function renderImprovement(measured) {
+  const summary = measured?.summary || {};
+  const students = Array.isArray(measured?.students) ? measured.students : [];
+  const rechecked = Number(summary.students_rechecked || 0);
+  const grid = document.getElementById("improvementGrid");
+  const details = document.getElementById("improvementStudents");
+  if (!rechecked) {
+    grid.innerHTML = '<p class="col-span-full rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">No student has checked the same role twice yet.</p>';
+    details.hidden = true;
     return;
   }
   const metrics = [
-    { label: "Avg. Before Score", value: formatScore(summary.average_before_score) },
-    { label: "Est. After Score", value: formatScore(summary.estimated_average_after_score) },
-    { label: "Avg. Est. Gain", value: "+" + scoreFormatter.format(Number(summary.average_estimated_gain || 0)) },
-    { label: "Est. Improved", value: `${formatNumber(summary.estimated_improved_evaluations)} (${formatPercent(summary.estimated_improvement_rate)})` }
+    { label: "Checked again", value: `${formatNumber(rechecked)} of ${formatNumber(summary.students_evaluated)}` },
+    { label: "Improved", value: `${formatNumber(summary.improved)} of ${formatNumber(rechecked)}` },
+    { label: "Avg. change", value: formatChange(summary.average_change) },
+    { label: "Fixed an ATS issue", value: `${formatNumber(summary.fixed_ats_issue)} of ${formatNumber(rechecked)}` }
   ];
-  document.getElementById("improvementGrid").innerHTML = metrics.map((item) => `
+  grid.innerHTML = metrics.map((item) => `
     <div class="rounded-xl bg-surface-container-low p-4">
       <p class="text-xs font-bold uppercase text-on-surface-variant">${escapeHtml(item.label)}</p>
       <p class="mt-3 font-headline text-2xl font-extrabold text-primary">${escapeHtml(item.value)}</p>
     </div>
   `).join("");
+  document.getElementById("improvementStudentsToggle").textContent = `See each student (${formatNumber(students.length)})`;
+  document.getElementById("improvementStudentList").innerHTML = students.map((student) => `
+    <li class="admin-recheck-row bg-surface-container-low" title="${escapeHtml(formatDate(student.first_checked_at))} \u2192 ${escapeHtml(formatDate(student.latest_checked_at))}">
+      <p class="admin-recheck-name text-on-surface" data-no-translate>${escapeHtml(student.user_name || "Deleted user")}</p>
+      <p class="admin-recheck-role text-on-surface-variant">${escapeHtml(student.target_role)}</p>
+      <p class="admin-recheck-scores text-on-surface">${escapeHtml(scoreFormatter.format(Number(student.first_score || 0)))} \u2192 ${escapeHtml(scoreFormatter.format(Number(student.latest_score || 0)))} <span class="${changeClass(student.score_change)}">${escapeHtml(formatChange(student.score_change))}</span></p>
+    </li>
+  `).join("");
+  details.hidden = false;
 }
 
 function renderDatasetMetrics(summary) {
@@ -1226,7 +1277,7 @@ function evaluationRow(item) {
       </div>
       <div class="admin-list-score" title="${escapeHtml(formatDate(item.created_at))}">
         <strong>${formatScore(item.before_score)}</strong>
-        <small><span class="admin-gain">+${scoreFormatter.format(Number(item.estimated_gain || 0))}</span> · ${formatDate(item.created_at, false)}</small>
+        <small>${typeof item.score_change_since_last === "number" ? `<span class="${changeClass(item.score_change_since_last)}">${formatChange(item.score_change_since_last)}</span> · ` : ""}${formatDate(item.created_at, false)}</small>
       </div>
       <button class="admin-view-button" type="button" data-action="view-report" data-analysis-id="${escapeHtml(item.id)}" aria-label="View report for ${escapeHtml(name)}">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
@@ -1758,7 +1809,7 @@ async function loadInsights() {
       return;
     }
     renderAdminMetrics(adminData.summary || {});
-    renderImprovement(adminData.summary || {});
+    renderImprovement(adminData.measured_progress);
     renderBars("scoreDistributionBars", adminData.score_distribution || []);
     renderBars("evaluatedRoleBars", adminData.top_evaluated_roles || []);
     renderEvaluationList(adminData.recent_evaluations || []);
