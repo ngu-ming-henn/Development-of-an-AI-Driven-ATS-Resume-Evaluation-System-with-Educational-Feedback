@@ -14024,6 +14024,102 @@ def delete_own_avatar():
     return jsonify({"message": "Profile photo removed."})
 
 
+def progress_trend(score_change: float) -> str:
+    if score_change >= PROGRESS_CHANGE_THRESHOLD:
+        return "improved"
+    if score_change <= -PROGRESS_CHANGE_THRESHOLD:
+        return "declined"
+    return "unchanged"
+
+
+def build_measured_progress(entries: list[dict[str, Any]], admin_ids: set[int]) -> dict[str, Any]:
+    """Real score changes from checking the same role again, not estimates.
+
+    ``entries`` are saved analyses, newest first, each with id, user_id, user_name,
+    target_role, score, created_at and the parsed analysis. Returns the change since the
+    previous check of the same role for every analysis and, for each student (admins are
+    left out) who checked a role more than once, the first and latest check of the role
+    they checked most recently.
+    """
+    groups: dict[tuple[int, str], list[dict[str, Any]]] = {}
+    order: dict[Any, int] = {}
+    change_by_id: dict[Any, float] = {}
+    for position, entry in enumerate(reversed(entries)):
+        order[entry["id"]] = position
+        if entry.get("user_id") is None:
+            continue
+        role_key = normalize_match_text(str(entry.get("target_role") or ""))
+        if not role_key:
+            continue
+        group = groups.setdefault((int(entry["user_id"]), role_key), [])
+        if group:
+            change_by_id[entry["id"]] = round(
+                round_score_points(entry["score"]) - round_score_points(group[-1]["score"]), 1
+            )
+        group.append(entry)
+
+    rechecked_by_user: dict[int, list[dict[str, Any]]] = {}
+    for (user_id, _), group in groups.items():
+        if user_id in admin_ids or len(group) < 2:
+            continue
+        current = rechecked_by_user.get(user_id)
+        if current is None or order[group[-1]["id"]] > order[current[-1]["id"]]:
+            rechecked_by_user[user_id] = group
+
+    students: list[dict[str, Any]] = []
+    for user_id, group in rechecked_by_user.items():
+        first, latest = group[0], group[-1]
+        first_score = round_score_points(first["score"])
+        latest_score = round_score_points(latest["score"])
+        score_change = round(latest_score - first_score, 1)
+        first_issues = get_analysis_issue_titles(first.get("analysis") or {})
+        latest_issues = get_analysis_issue_titles(latest.get("analysis") or {})
+        first_shown_missing, _, _ = get_analysis_keyword_status(first.get("analysis") or {})
+        _, latest_matched, _ = get_analysis_keyword_status(latest.get("analysis") or {})
+        students.append(
+            {
+                "user_id": user_id,
+                "user_name": latest.get("user_name") or "",
+                "target_role": normalize_text(str(latest.get("target_role") or "")),
+                "checks": len(group),
+                "first_score": first_score,
+                "latest_score": latest_score,
+                "score_change": score_change,
+                "trend": progress_trend(score_change),
+                "ats_issues_fixed": sum(1 for category in first_issues if category not in latest_issues),
+                "keywords_now_matched": sum(1 for keyword in first_shown_missing if keyword in latest_matched),
+                "first_checked_at": isoformat_datetime(first.get("created_at")),
+                "latest_checked_at": isoformat_datetime(latest.get("created_at")),
+                "_order": order[latest["id"]],
+            }
+        )
+    students.sort(key=lambda student: student.pop("_order"), reverse=True)
+
+    evaluated = {
+        int(entry["user_id"])
+        for entry in entries
+        if entry.get("user_id") is not None and int(entry["user_id"]) not in admin_ids
+    }
+    changes = [student["score_change"] for student in students]
+    count = len(students)
+    return {
+        "summary": {
+            "students_evaluated": len(evaluated),
+            "students_rechecked": count,
+            "improved": sum(1 for student in students if student["trend"] == "improved"),
+            "unchanged": sum(1 for student in students if student["trend"] == "unchanged"),
+            "declined": sum(1 for student in students if student["trend"] == "declined"),
+            "average_change": round(sum(changes) / count, 1) if count else 0.0,
+            "largest_change": max(changes) if count else 0.0,
+            "average_first_score": round(sum(s["first_score"] for s in students) / count, 1) if count else 0.0,
+            "average_latest_score": round(sum(s["latest_score"] for s in students) / count, 1) if count else 0.0,
+            "fixed_ats_issue": sum(1 for student in students if student["ats_issues_fixed"] > 0),
+        },
+        "students": students,
+        "change_by_id": change_by_id,
+    }
+
+
 def build_admin_dashboard_payload() -> dict[str, Any]:
     connection = None
     cursor = None
@@ -14070,6 +14166,7 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
     score_values: list[float] = []
     estimated_after_values: list[float] = []
     recent_evaluations: list[dict[str, Any]] = []
+    progress_entries: list[dict[str, Any]] = []
 
     for row in analysis_rows:
         before_score = clamp_admin_score(row.get("matching_percentage"))
@@ -14099,6 +14196,17 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
             role_counter[target_role] += 1
         score_values.append(before_score)
         estimated_after_values.append(estimated_after)
+        progress_entries.append(
+            {
+                "id": row["id"],
+                "user_id": user_id,
+                "user_name": row.get("full_name") or "",
+                "target_role": target_role,
+                "score": before_score,
+                "created_at": row.get("created_at"),
+                "analysis": analysis,
+            }
+        )
         # The admin page searches, filters and pages these in the browser.
         recent_evaluations.append(
             {
@@ -14137,6 +14245,13 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
             }
         )
 
+    measured = build_measured_progress(
+        progress_entries,
+        {int(row["id"]) for row in user_rows if row.get("is_admin")},
+    )
+    for item in recent_evaluations:
+        item["score_change_since_last"] = measured["change_by_id"].get(item["id"])
+
     total_evaluations = len(score_values)
     average_before = round(sum(score_values) / total_evaluations, 2) if total_evaluations else 0.0
     average_after = round(sum(estimated_after_values) / total_evaluations, 2) if total_evaluations else 0.0
@@ -14167,6 +14282,7 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
             {"label": role, "value": count}
             for role, count in role_counter.most_common(12)
         ],
+        "measured_progress": {"summary": measured["summary"], "students": measured["students"]},
         "recent_evaluations": recent_evaluations,
         "users": users,
     }
