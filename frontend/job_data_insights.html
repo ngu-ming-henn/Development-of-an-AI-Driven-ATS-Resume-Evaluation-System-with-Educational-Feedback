@@ -19,6 +19,18 @@
   --admin-teal: #087fec;
   --admin-teal-deep: #0967bf;
   --admin-line: #dce7f3;
+  --viz-surface: #ffffff;
+  --viz-1: #257de0;
+  --viz-first: #84b9f3;
+  --viz-latest: #1b64be;
+  --viz-band-1: #84b9f3; --viz-band-1-ink: #0b0b0b;
+  --viz-band-2: #257de0; --viz-band-2-ink: #ffffff;
+  --viz-band-3: #0f4a96; --viz-band-3-ink: #ffffff;
+  --viz-grid: #e7ecf2;
+  --viz-axis: #c2c9d2;
+  --viz-up: #006c10;
+  --viz-down: #dc3c3d;
+  --viz-focus: #0967bf;
 }
 *, *::before, *::after { box-sizing: border-box; }
 :where(.hidden) { display: none; }
@@ -82,16 +94,6 @@ h1, h2, h3, .font-headline {
 .admin-hero h1 span { color: var(--admin-teal); }
 .admin-eyebrow { display: inline-flex; align-items: center; gap: .65rem; letter-spacing: 0.14em; }
 .admin-eyebrow::before { display: inline-block; width: 1.5rem; height: 2px; background: currentColor; content: ""; }
-.admin-overview { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 7vw, 7rem); align-items: start; max-width: 80rem; margin: 0 auto; padding: clamp(4rem, 8vw, 7rem) 1rem; }
-.admin-overview-copy { position: sticky; top: 7rem; max-width: 26rem; }
-.admin-overview-copy h2 { margin: 1.6rem 0 1.4rem; font-size: clamp(2.3rem, 4vw, 3.8rem); font-weight: 800; line-height: 1.15; letter-spacing: -.055em; }
-.admin-overview-copy h2 span { color: var(--admin-teal); }
-.admin-overview-copy > p:last-child { color: var(--admin-muted); font-size: 1rem; line-height: 1.75; }
-.admin-overview-rows { border-top: 1px solid var(--admin-line); }
-.admin-overview-row { display: grid; grid-template-columns: minmax(8rem, .6fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; min-height: 9rem; padding: 1.5rem 0; border-bottom: 1px solid var(--admin-line); }
-.admin-overview-row strong { color: var(--admin-ink); font-family: Manrope, Inter, sans-serif; font-size: clamp(3rem, 5vw, 5rem); font-weight: 700; letter-spacing: -.085em; line-height: 1; font-variant-numeric: tabular-nums; }
-.admin-overview-row h3 { margin: 0 0 .4rem; color: var(--admin-ink); font-size: 1rem; font-weight: 800; }
-.admin-overview-row p { margin: 0; color: var(--admin-muted); font-size: .88rem; line-height: 1.55; }
 .admin-access { max-width: 80rem; margin: 0 auto; padding: clamp(2rem, 5vw, 4rem) 1rem 5rem; }
 .admin-access-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 1.25rem; max-width: 46rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid var(--admin-line); border-radius: 20px; background: #fff; box-shadow: 0 16px 40px rgba(22,35,56,.07); }
 .admin-access-icon { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border-radius: 15px; background: #e8f4ff; color: var(--admin-teal); }
@@ -167,17 +169,6 @@ h1, h2, h3, .font-headline {
 }
 /* Grid items default to min-width: auto, which let wide tables push cards past the viewport. */
 .data-card { min-width: 0; }
-.admin-summary-grid { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1024px) {
-  .admin-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-summary-grid > .admin-improvement-card { grid-column: 1 / -1; }
-  .admin-improvement-card #improvementGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 1280px) {
-  .admin-summary-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr) minmax(0, 1fr); }
-  .admin-summary-grid > .admin-improvement-card { grid-column: auto; }
-  .admin-improvement-card #improvementGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 .admin-people-grid { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) {
   .admin-people-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -210,17 +201,131 @@ h1, h2, h3, .font-headline {
 .admin-list-score { text-align: right; white-space: nowrap; }
 .admin-list-score strong { display: block; color: var(--admin-ink); font-size: .92rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .admin-list-score small { color: var(--admin-muted); font-size: .74rem; font-weight: 700; }
-.admin-list-score .admin-gain, .admin-recheck-scores .admin-gain { color: var(--admin-teal-deep); }
-.admin-objective { margin-top: 1rem; }
-.admin-recheck-list { margin-top: 1rem; }
-.admin-recheck-list summary { cursor: pointer; font-size: .875rem; font-weight: 800; }
-.admin-recheck-list ul { display: grid; gap: .45rem; margin-top: .75rem; }
-@media (min-width: 1024px) { .admin-recheck-list ul { max-height: 22rem; overflow-y: auto; } }
-.admin-recheck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .75rem; padding: .55rem .75rem; border-radius: .75rem; }
-.admin-recheck-row p { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.admin-recheck-name { font-size: .875rem; font-weight: 800; }
-.admin-recheck-role { grid-column: 1; font-size: .75rem; }
-.admin-recheck-scores { grid-column: 2; grid-row: 1 / span 2; font-size: .875rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Dashboard charts. Colours are variables so the dark theme swaps them in one place (darkThemeTweaks). */
+.admin-insights { padding-top: clamp(3rem, 6vw, 5rem); padding-bottom: 1.5rem; }
+.admin-insights-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
+.admin-insights-head h2 { margin: .9rem 0 0; color: var(--admin-ink); font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.1; }
+.admin-slicer { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.admin-period-custom { display: inline-flex; flex-wrap: wrap; gap: .5rem; }
+.admin-period-custom label { display: inline-flex; align-items: center; gap: .4rem; color: var(--admin-muted); font-size: .78rem; font-weight: 800; }
+.admin-period-custom input { min-height: 2.25rem; padding: .25rem .5rem; border: 1px solid var(--admin-line); border-radius: 8px; background: #ffffff; color: var(--admin-ink); font-size: .82rem; }
+.admin-switch { display: inline-flex; align-items: center; gap: .45rem; color: var(--admin-muted); font-size: .8rem; font-weight: 800; cursor: pointer; }
+.admin-switch input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--admin-teal-deep); }
+.admin-insights-note { margin: .9rem 0 1.25rem; color: var(--admin-muted); font-size: .82rem; font-weight: 600; }
+.admin-insights .admin-kpi-row, .admin-insights .viz-card { transition: opacity .2s ease; }
+.admin-insights.is-loading .admin-kpi-row, .admin-insights.is-loading .viz-card { opacity: .55; }
+.admin-kpi-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.kpi-tile { min-width: 0; padding: 1rem 1.1rem 1.05rem; border: 1px solid var(--admin-line); border-top: 3px solid var(--viz-1); border-radius: 14px; background: #ffffff; }
+.kpi-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.kpi-tile h3 { margin: 0; color: var(--admin-muted); font-size: .78rem; font-weight: 800; }
+.kpi-tile strong { display: block; margin-top: .45rem; color: var(--admin-ink); font-family: Manrope, Inter, sans-serif; font-size: clamp(1.55rem, 2.4vw, 2.05rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.kpi-tile strong small { margin-left: .15rem; color: var(--admin-muted); font-size: .55em; font-weight: 700; letter-spacing: 0; }
+.kpi-tile p { margin: .4rem 0 0; color: var(--admin-muted); font-size: .76rem; line-height: 1.45; }
+.admin-viz-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }
+@media (min-width: 1024px) {
+  .admin-kpi-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kpi-tile:last-child:nth-child(odd) { grid-column: auto; }
+  .admin-viz-grid.is-wide-narrow { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+  .admin-viz-grid.is-thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.viz-card { display: flex; flex-direction: column; min-width: 0; }
+.admin-dumbbell-card { margin-bottom: 1rem; }
+.viz-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.viz-card-head h2 { margin: 0; }
+.viz-meaning { margin: .45rem 0 1.1rem; color: var(--admin-muted); font-size: .82rem; line-height: 1.5; }
+.viz-table-toggle { flex: none; min-height: 1.9rem; padding: .2rem .65rem; border: 1px solid var(--admin-line); border-radius: 8px; background: #ffffff; color: var(--admin-teal-deep); font-size: .74rem; font-weight: 800; cursor: pointer; }
+.viz-table-toggle[aria-pressed="true"] { background: #edf6ff; }
+.viz-chart { position: relative; min-width: 0; }
+.viz-empty { margin: 0; padding: 1.5rem .5rem; color: var(--admin-muted); font-size: .85rem; font-weight: 700; text-align: center; }
+.viz-columns { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); padding-top: 1.3rem; }
+.viz-yaxis, .viz-plot { position: relative; height: 12rem; }
+.viz-yaxis span { position: absolute; right: .5rem; transform: translateY(50%); color: var(--admin-muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.viz-plot { border-bottom: 1px solid var(--viz-axis); }
+.viz-gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--viz-grid); }
+.viz-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+.viz-col { position: relative; display: flex; flex: 1 1 0; height: 100%; min-width: 0; align-items: flex-end; justify-content: center; outline: none; }
+.viz-col i { display: block; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--viz-1); }
+.viz-col:hover i, .viz-col:focus-visible i { filter: brightness(1.15); }
+.viz-col:focus-visible { box-shadow: inset 0 0 0 2px var(--viz-focus); border-radius: 4px; }
+.viz-col b { position: absolute; left: 50%; transform: translateX(-50%); color: var(--admin-ink); font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.viz-xaxis { position: relative; grid-column: 2; height: 1.3rem; margin-top: .35rem; }
+.viz-xaxis span { position: absolute; transform: translateX(-50%); color: var(--admin-muted); font-size: .7rem; white-space: nowrap; }
+.viz-segbar { display: flex; gap: 2px; height: 28px; }
+.viz-seg { display: flex; min-width: 0; align-items: center; padding: 0 .5rem; border-radius: 4px; font-size: .78rem; font-weight: 800; outline: none; }
+.viz-seg:focus-visible { box-shadow: 0 0 0 2px var(--viz-focus); }
+.viz-seg.is-1, .viz-swatch.is-1 { background: var(--viz-band-1); color: var(--viz-band-1-ink); }
+.viz-seg.is-2, .viz-swatch.is-2 { background: var(--viz-band-2); color: var(--viz-band-2-ink); }
+.viz-seg.is-3, .viz-swatch.is-3 { background: var(--viz-band-3); color: var(--viz-band-3-ink); }
+.viz-legend { display: grid; gap: .6rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.viz-legend li { display: grid; grid-template-columns: .8rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; color: var(--admin-ink); font-size: .84rem; font-weight: 700; }
+.viz-legend li span:last-child { color: var(--admin-muted); font-variant-numeric: tabular-nums; }
+.viz-swatch { width: .8rem; height: .8rem; border-radius: 3px; }
+.viz-avg { margin-top: 1.6rem; padding-top: 1.1rem; border-top: 1px solid var(--admin-line); }
+.viz-avg p { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 .65rem; color: var(--admin-muted); font-size: .8rem; font-weight: 800; }
+.viz-avg p strong { color: var(--admin-ink); font-size: 1.15rem; }
+.viz-avg-track { position: relative; display: flex; gap: 2px; height: 8px; border-radius: 999px; outline: none; }
+.viz-avg-track:focus-visible { box-shadow: 0 0 0 2px var(--viz-focus); }
+.viz-avg-track span { border-radius: 999px; }
+.viz-avg-track .is-1 { background: var(--viz-band-1); }
+.viz-avg-track .is-2 { background: var(--viz-band-2); }
+.viz-avg-track .is-3 { background: var(--viz-band-3); }
+.viz-avg-track b { position: absolute; top: 50%; width: 4px; height: 20px; border-radius: 2px; background: var(--admin-ink); box-shadow: 0 0 0 2px var(--viz-surface); transform: translate(-50%, -50%); }
+.viz-avg-ticks { position: relative; height: 1.1rem; margin-top: .5rem; }
+.viz-avg-ticks span { position: absolute; transform: translateX(-50%); color: var(--admin-muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.viz-avg-ticks span:first-child { transform: none; }
+.viz-avg-ticks span:last-child { transform: translateX(-100%); }
+.viz-legend-inline { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0 0 .5rem; padding: 0; list-style: none; color: var(--admin-muted); font-size: .78rem; font-weight: 700; }
+.viz-legend-inline li { display: inline-flex; align-items: center; gap: .4rem; }
+.viz-dot { width: .75rem; height: .75rem; border-radius: 50%; }
+.viz-dot.is-first, .viz-db-dot.is-first { background: var(--viz-first); }
+.viz-dot.is-latest, .viz-db-dot.is-latest { background: var(--viz-latest); }
+.viz-mini-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1.1rem; }
+@media (min-width: 700px) { .viz-mini-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.viz-mini-stats div { min-width: 0; padding: .7rem .85rem; border-radius: 10px; background: #f3f8fe; }
+.viz-mini-stats span { display: block; color: var(--admin-muted); font-size: .72rem; font-weight: 800; }
+.viz-mini-stats strong { display: block; margin-top: .25rem; color: var(--admin-ink); font-size: 1.25rem; font-weight: 800; }
+.viz-db-axis, .viz-db-row { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: .75rem; }
+.viz-db-axis { height: 1.3rem; }
+.viz-db-scale { position: relative; height: 100%; }
+.viz-db-scale span { position: absolute; top: 0; transform: translateX(-50%); color: var(--admin-muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.viz-db-row { min-height: 2.6rem; border-radius: 8px; outline: none; }
+.viz-db-row:hover, .viz-db-row:focus-visible { background: #f3f8fe; }
+.viz-db-label { min-width: 0; padding-left: .4rem; }
+.viz-db-label strong, .viz-db-label small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-db-label strong { color: var(--admin-ink); font-size: .82rem; font-weight: 800; }
+.viz-db-label small { color: var(--admin-muted); font-size: .7rem; }
+.viz-db-track { position: relative; height: 2.6rem; }
+.viz-db-grid { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--viz-grid); }
+.viz-db-line { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); background: var(--viz-axis); }
+.viz-db-dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--viz-surface); }
+.viz-db-change { padding-right: .4rem; font-size: .82rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.viz-up { color: var(--viz-up); }
+.viz-down { color: var(--viz-down); }
+.viz-flat { color: var(--admin-muted); }
+@media (max-width: 640px) {
+  .viz-db-axis, .viz-db-row { grid-template-columns: minmax(0, 1fr) 3.8rem; gap: 0 .6rem; }
+  .viz-db-axis > span:first-child { display: none; }
+  .viz-db-label { grid-column: 1 / -1; padding-top: .45rem; }
+}
+.viz-hbars { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.viz-hbar { border-radius: 6px; outline: none; }
+.viz-hbar:focus-visible { box-shadow: 0 0 0 2px var(--viz-focus); }
+.viz-hbar p { margin: 0 0 .3rem; overflow: hidden; color: var(--admin-ink); font-size: .82rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.viz-hbar div { display: flex; align-items: center; gap: .45rem; }
+.viz-hbar i { display: block; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--viz-1); }
+.viz-hbar:hover i, .viz-hbar:focus-visible i { filter: brightness(1.15); }
+.viz-hbar span { color: var(--admin-muted); font-size: .76rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.viz-table { max-height: 24rem; overflow: auto; }
+.viz-table table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.viz-table th, .viz-table td { padding: .45rem .5rem; border-bottom: 1px solid var(--admin-line); color: var(--admin-ink); text-align: left; white-space: nowrap; }
+.viz-table th { color: var(--admin-muted); font-size: .7rem; font-weight: 800; text-transform: uppercase; }
+.viz-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.viz-tooltip { position: fixed; z-index: 80; max-width: 17rem; padding: .55rem .7rem; border: 1px solid var(--admin-line); border-radius: 10px; background: #ffffff; box-shadow: 0 10px 28px rgba(22, 35, 56, .16); color: var(--admin-ink); font-size: .76rem; line-height: 1.45; pointer-events: none; }
+.viz-tooltip strong { display: block; margin-bottom: .1rem; font-size: .95rem; font-weight: 800; }
+.viz-tooltip span { display: block; color: var(--admin-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .admin-insights .admin-kpi-row, .admin-insights .viz-card { transition: none; }
+}
 .admin-row-actions { display: flex; gap: .35rem; }
 .admin-row-actions .icon-button { width: 2.15rem; height: 2.15rem; }
 .admin-list-empty { padding: 2rem .5rem; color: var(--admin-muted); font-size: .875rem; font-weight: 700; text-align: center; }
@@ -301,10 +406,6 @@ h1, h2, h3, .font-headline {
 @media (min-width: 768px) {
   .admin-nav-links { display: flex; }
 }
-@media (max-width: 900px) {
-  .admin-overview { grid-template-columns: 1fr; gap: 2.5rem; }
-  .admin-overview-copy { position: static; max-width: 36rem; }
-}
 @media (max-width: 640px) {
   .admin-nav .nav-inner {
     height: auto;
@@ -320,9 +421,6 @@ h1, h2, h3, .font-headline {
   .admin-actions { width: auto; margin-left: auto; justify-content: flex-end; }
   .admin-mobile-home { display: none; }
   .admin-access-card { grid-template-columns: 1fr; }
-  .admin-overview { padding-top: 4rem; padding-bottom: 4rem; }
-  .admin-overview-row { grid-template-columns: minmax(6rem, .7fr) minmax(0, 1fr); gap: 1rem; min-height: 7rem; }
-  .admin-overview-row strong { font-size: clamp(2.7rem, 11vw, 4rem); }
   .admin-page .data-card { padding: 1.1rem; border-radius: 16px; }
   .admin-list-row { gap: .6rem; }
   .admin-list-row .admin-view-button { width: 2.25rem; padding: 0; justify-content: center; }
@@ -377,13 +475,6 @@ html[data-theme="dark"] .admin-hero::after{border-color:rgba(8, 127, 236, .14);b
 html[data-theme="dark"] .admin-hero::before{border-color:rgba(8, 127, 236, .2)}
 html[data-theme="dark"] .admin-hero h1 span{color:var(--admin-teal-text, var(--admin-teal))}
 html[data-theme="dark"] .admin-eyebrow::before{background-image:none;background-color:currentColor}
-html[data-theme="dark"] .admin-overview-copy h2 span{color:var(--admin-teal-text, var(--admin-teal))}
-html[data-theme="dark"] .admin-overview-copy > p:last-child{color:var(--admin-muted)}
-html[data-theme="dark"] .admin-overview-rows{border-top-color:var(--admin-line)}
-html[data-theme="dark"] .admin-overview-row{border-bottom-color:var(--admin-line)}
-html[data-theme="dark"] .admin-overview-row strong{color:var(--admin-ink)}
-html[data-theme="dark"] .admin-overview-row h3{color:var(--admin-ink)}
-html[data-theme="dark"] .admin-overview-row p{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-access-card{border-color:var(--admin-line);background-image:none;background-color:#1f252c;box-shadow:0 16px 40px rgba(22,35,56,.07)}
 html[data-theme="dark"] .admin-access-icon{background-image:none;background-color:#111f2b;color:var(--admin-teal-text, var(--admin-teal))}
 html[data-theme="dark"] .admin-access-kicker{color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
@@ -422,7 +513,66 @@ html[data-theme="dark"] .admin-list-name{color:var(--admin-ink)}
 html[data-theme="dark"] .admin-list-meta{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-list-score strong{color:var(--admin-ink)}
 html[data-theme="dark"] .admin-list-score small{color:var(--admin-muted)}
-html[data-theme="dark"] .admin-list-score .admin-gain,html[data-theme="dark"] .admin-recheck-scores .admin-gain{color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
+html[data-theme="dark"] .admin-insights-head h2{color:var(--admin-ink)}
+html[data-theme="dark"] .admin-period-custom label{color:var(--admin-muted)}
+html[data-theme="dark"] .admin-period-custom input{border-color:var(--admin-line);background-image:none;background-color:#1f252c;color:var(--admin-ink)}
+html[data-theme="dark"] .admin-switch{color:var(--admin-muted)}
+html[data-theme="dark"] .admin-insights-note{color:var(--admin-muted)}
+html[data-theme="dark"] .kpi-tile{border-color:var(--admin-line);border-top-color:var(--viz-1);background-image:none;background-color:#1f252c}
+html[data-theme="dark"] .kpi-tile h3{color:var(--admin-muted)}
+html[data-theme="dark"] .kpi-tile strong{color:var(--admin-ink)}
+html[data-theme="dark"] .kpi-tile strong small{color:var(--admin-muted)}
+html[data-theme="dark"] .kpi-tile p{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-meaning{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-table-toggle{border-color:var(--admin-line);background-image:none;background-color:#1f252c;color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
+html[data-theme="dark"] .viz-table-toggle[aria-pressed="true"]{background-image:none;background-color:#131d27}
+html[data-theme="dark"] .viz-empty{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-yaxis span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-plot{border-bottom-color:var(--viz-axis)}
+html[data-theme="dark"] .viz-gridline{border-top-color:var(--viz-grid)}
+html[data-theme="dark"] .viz-col i{background-image:none;background-color:var(--viz-1)}
+html[data-theme="dark"] .viz-col:focus-visible{box-shadow:inset 0 0 0 2px var(--viz-focus)}
+html[data-theme="dark"] .viz-col b{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-xaxis span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-seg:focus-visible{box-shadow:0 0 0 2px var(--viz-focus)}
+html[data-theme="dark"] .viz-seg.is-1,html[data-theme="dark"] .viz-swatch.is-1{background-image:none;background-color:var(--viz-band-1);color:var(--viz-band-1-ink)}
+html[data-theme="dark"] .viz-seg.is-2,html[data-theme="dark"] .viz-swatch.is-2{background-image:none;background-color:var(--viz-band-2);color:var(--viz-band-2-ink)}
+html[data-theme="dark"] .viz-seg.is-3,html[data-theme="dark"] .viz-swatch.is-3{background-image:none;background-color:var(--viz-band-3);color:var(--viz-band-3-ink)}
+html[data-theme="dark"] .viz-legend li{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-legend li span:last-child{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-avg{border-top-color:var(--admin-line)}
+html[data-theme="dark"] .viz-avg p{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-avg p strong{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-avg-track:focus-visible{box-shadow:0 0 0 2px var(--viz-focus)}
+html[data-theme="dark"] .viz-avg-track .is-1{background-image:none;background-color:var(--viz-band-1)}
+html[data-theme="dark"] .viz-avg-track .is-2{background-image:none;background-color:var(--viz-band-2)}
+html[data-theme="dark"] .viz-avg-track .is-3{background-image:none;background-color:var(--viz-band-3)}
+html[data-theme="dark"] .viz-avg-track b{background-image:none;background-color:var(--admin-ink);box-shadow:0 0 0 2px var(--viz-surface)}
+html[data-theme="dark"] .viz-avg-ticks span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-legend-inline{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-dot.is-first,html[data-theme="dark"] .viz-db-dot.is-first{background-image:none;background-color:var(--viz-first)}
+html[data-theme="dark"] .viz-dot.is-latest,html[data-theme="dark"] .viz-db-dot.is-latest{background-image:none;background-color:var(--viz-latest)}
+html[data-theme="dark"] .viz-mini-stats div{background-image:none;background-color:#161b21}
+html[data-theme="dark"] .viz-mini-stats span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-mini-stats strong{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-db-scale span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-db-row:hover,html[data-theme="dark"] .viz-db-row:focus-visible{background-image:none;background-color:#161b21}
+html[data-theme="dark"] .viz-db-label strong{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-db-label small{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-db-grid{border-left-color:var(--viz-grid)}
+html[data-theme="dark"] .viz-db-line{background-image:none;background-color:var(--viz-axis)}
+html[data-theme="dark"] .viz-db-dot{box-shadow:0 0 0 2px var(--viz-surface)}
+html[data-theme="dark"] .viz-up{color:var(--viz-up)}
+html[data-theme="dark"] .viz-down{color:var(--viz-down)}
+html[data-theme="dark"] .viz-flat{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-hbar:focus-visible{box-shadow:0 0 0 2px var(--viz-focus)}
+html[data-theme="dark"] .viz-hbar p{color:var(--admin-ink)}
+html[data-theme="dark"] .viz-hbar i{background-image:none;background-color:var(--viz-1)}
+html[data-theme="dark"] .viz-hbar span{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-table th,html[data-theme="dark"] .viz-table td{border-bottom-color:var(--admin-line);color:var(--admin-ink)}
+html[data-theme="dark"] .viz-table th{color:var(--admin-muted)}
+html[data-theme="dark"] .viz-tooltip{border-color:var(--admin-line);background-image:none;background-color:#1f252c;box-shadow:0 10px 28px rgba(22, 35, 56, .16);color:var(--admin-ink)}
+html[data-theme="dark"] .viz-tooltip span{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-list-empty{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-list-foot{color:var(--admin-muted)}
 html[data-theme="dark"] .admin-pager button{border-color:var(--admin-line);background-image:none;background-color:#1f252c;color:var(--admin-teal-deep-text, var(--admin-teal-deep))}
@@ -469,6 +619,18 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
     --admin-canvas: #1f252c; --admin-ink: #e3eaf3; --admin-line: #323d48; --admin-muted: #a2b4cb;
     --admin-teal: #2f8ff0; --admin-teal-text: #66b2ff;
     --admin-teal-deep: #0d6fd6; --admin-teal-deep-text: #66b2ff;
+    --viz-surface: #1f252c;
+    --viz-1: #338ced;
+    --viz-first: #1b64be;
+    --viz-latest: #84b9f3;
+    --viz-band-1: #1757ac; --viz-band-1-ink: #ffffff;
+    --viz-band-2: #338ced; --viz-band-2-ink: #ffffff;
+    --viz-band-3: #9dc8f7; --viz-band-3-ink: #0b0b0b;
+    --viz-grid: #2b333d;
+    --viz-axis: #4a5562;
+    --viz-up: #53c556;
+    --viz-down: #eb6263;
+    --viz-focus: #66b2ff;
   }
 }
 </style>
@@ -524,45 +686,91 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
 
   <div id="adminDashboard" class="admin-dashboard" hidden>
 
-  <section class="admin-overview" aria-labelledby="adminOverviewTitle">
-    <div class="admin-overview-copy">
-      <p class="admin-eyebrow text-xs font-bold uppercase text-secondary">Live activity</p>
-      <h2 id="adminOverviewTitle">A clearer view of <span>what is happening.</span></h2>
-      <p>These totals come from registered accounts and recorded resume activity. Open the sections below for the detailed data.</p>
-      <p class="admin-objective"><span class="pill bg-primary-fixed text-primary">Objective i</span></p>
+  <section class="admin-insights mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="adminReportTitle">
+    <div class="admin-insights-head">
+      <div>
+        <p class="admin-eyebrow text-xs font-bold uppercase text-secondary">Live activity</p>
+        <h2 id="adminReportTitle" class="font-headline">Resume checks at a glance</h2>
+      </div>
+      <div class="admin-slicer">
+        <div id="periodChips" class="admin-chips" role="group" aria-label="Period">
+          <button type="button" data-period="all" aria-pressed="true">All time</button>
+          <button type="button" data-period="7" aria-pressed="false">Last 7 days</button>
+          <button type="button" data-period="30" aria-pressed="false">Last 30 days</button>
+          <button type="button" data-period="custom" aria-pressed="false">Custom</button>
+        </div>
+        <div id="periodCustom" class="admin-period-custom" hidden>
+          <label><span>From</span><input id="periodFrom" type="date"></label>
+          <label><span>To</span><input id="periodTo" type="date"></label>
+        </div>
+        <label class="admin-switch"><input id="hideNamesToggle" type="checkbox"><span>Hide names</span></label>
+      </div>
     </div>
-    <div id="adminMetricGrid" class="admin-overview-rows" aria-label="Live system activity totals"></div>
-  </section>
+    <p id="periodNote" class="admin-insights-note">Students only. Checks made with admin accounts are left out.</p>
 
-  <section class="admin-summary-grid mx-auto grid max-w-7xl gap-4 px-4 pb-6 sm:px-6 lg:px-8">
-    <article class="data-card admin-improvement-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="font-headline text-xl font-extrabold text-primary">Measured improvement</h2>
-        <span class="pill bg-primary-fixed text-primary">Objective iii</span>
+    <div id="kpiRow" class="admin-kpi-row" aria-live="polite"></div>
+
+    <div class="admin-viz-grid is-wide-narrow">
+      <article class="data-card viz-card">
+        <div class="viz-card-head">
+          <h2 class="font-headline text-xl font-extrabold text-primary">Resume checks per day</h2>
+          <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="daily">Table</button>
+        </div>
+        <p class="viz-meaning">Each bar is one day. A taller bar means more resumes were checked that day.</p>
+        <div id="dailyChart" class="viz-chart"></div>
+        <div id="dailyTable" class="viz-table" hidden></div>
+      </article>
+      <article class="data-card viz-card">
+        <div class="viz-card-head">
+          <h2 class="font-headline text-xl font-extrabold text-primary">Score bands</h2>
+          <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="bands">Table</button>
+        </div>
+        <p class="viz-meaning">How the checks split across the three score ranges.</p>
+        <div id="bandsChart" class="viz-chart"></div>
+        <div id="bandsTable" class="viz-table" hidden></div>
+      </article>
+    </div>
+
+    <article class="data-card viz-card admin-dumbbell-card">
+      <div class="viz-card-head">
+        <h2 class="font-headline text-xl font-extrabold text-primary">Score change when students checked again</h2>
+        <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="recheck">Table</button>
       </div>
-      <p class="mb-5 text-sm leading-6 text-on-surface-variant">Same student, same role: first check vs latest check.</p>
-      <div id="improvementGrid" class="grid gap-3 sm:grid-cols-2"></div>
-      <details id="improvementStudents" class="admin-recheck-list" hidden>
-        <summary id="improvementStudentsToggle" class="text-secondary"></summary>
-        <ul id="improvementStudentList"></ul>
-      </details>
+      <p class="viz-meaning">Each row is one student who checked the same role more than once: first check, then latest check.</p>
+      <div id="recheckStats" class="viz-mini-stats"></div>
+      <div id="recheckChart" class="viz-chart"></div>
+      <div id="recheckTable" class="viz-table" hidden></div>
     </article>
 
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="font-headline text-xl font-extrabold text-primary">Evaluation Score Bands</h2>
-        <span class="pill bg-primary-fixed text-primary">Objective ii</span>
-      </div>
-      <div id="scoreDistributionBars" class="space-y-4"></div>
-    </article>
-
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="font-headline text-xl font-extrabold text-primary">Top Evaluated Roles</h2>
-        <span class="pill bg-primary-fixed text-primary">Objective ii</span>
-      </div>
-      <div id="evaluatedRoleBars" class="space-y-4"></div>
-    </article>
+    <div class="admin-viz-grid is-thirds">
+      <article class="data-card viz-card">
+        <div class="viz-card-head">
+          <h2 class="font-headline text-xl font-extrabold text-primary">Roles students compared with</h2>
+          <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="roles">Table</button>
+        </div>
+        <p class="viz-meaning">The job roles chosen or detected most often.</p>
+        <div id="rolesChart" class="viz-chart"></div>
+        <div id="rolesTable" class="viz-table" hidden></div>
+      </article>
+      <article class="data-card viz-card">
+        <div class="viz-card-head">
+          <h2 class="font-headline text-xl font-extrabold text-primary">Most common ATS issues</h2>
+          <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="issues">Table</button>
+        </div>
+        <p class="viz-meaning">Format problems found most often, by number of checks.</p>
+        <div id="issuesChart" class="viz-chart"></div>
+        <div id="issuesTable" class="viz-table" hidden></div>
+      </article>
+      <article class="data-card viz-card">
+        <div class="viz-card-head">
+          <h2 class="font-headline text-xl font-extrabold text-primary">Most often missing keywords</h2>
+          <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="keywords">Table</button>
+        </div>
+        <p class="viz-meaning">Role keywords the feedback asked students to add.</p>
+        <div id="keywordsChart" class="viz-chart"></div>
+        <div id="keywordsTable" class="viz-table" hidden></div>
+      </article>
+    </div>
   </section>
 
   <section class="admin-people-grid mx-auto grid max-w-7xl gap-4 px-4 pb-6 sm:px-6 lg:px-8">
@@ -576,12 +784,6 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
           <input id="evaluationSearch" type="search" placeholder="Search name, role or file" aria-label="Search evaluations" autocomplete="off" data-list="evaluation">
         </label>
-        <div class="admin-chips" role="group" aria-label="Filter by date" data-list="evaluation">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="today" aria-pressed="false">Today</button>
-          <button type="button" data-filter="7d" aria-pressed="false">7 days</button>
-          <button type="button" data-filter="30d" aria-pressed="false">30 days</button>
-        </div>
       </div>
       <ul id="evaluationList" class="admin-list"></ul>
       <div class="admin-list-foot">
@@ -623,40 +825,51 @@ html[data-theme="dark"] .modal-backdrop > section{border-color:var(--admin-line)
   <section class="admin-dataset-heading mx-auto max-w-7xl px-4 pb-4 pt-4 sm:px-6 lg:px-8">
     <div class="mb-4 flex items-center justify-between gap-3">
       <h2 class="font-headline text-2xl font-extrabold text-primary">EMASCO/MASCO Dataset Overview</h2>
-      <span class="pill bg-primary-fixed text-primary">Objective ii</span>
     </div>
     <div id="datasetMetricGrid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
   </section>
 
   <section class="mx-auto grid max-w-7xl gap-4 px-4 pb-6 sm:px-6 lg:grid-cols-2 lg:px-8">
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
+    <article class="data-card viz-card">
+      <div class="viz-card-head">
         <h2 class="font-headline text-xl font-extrabold text-primary">Requirement Types</h2>
+        <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="reqTypes">Table</button>
       </div>
-      <div id="requirementTypeBars" class="space-y-4"></div>
+      <p class="viz-meaning">What the role requirements are about.</p>
+      <div id="reqTypesChart" class="viz-chart"></div>
+      <div id="reqTypesTable" class="viz-table" hidden></div>
     </article>
 
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
+    <article class="data-card viz-card">
+      <div class="viz-card-head">
         <h2 class="font-headline text-xl font-extrabold text-primary">Role Families</h2>
+        <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="families">Table</button>
       </div>
-      <div id="roleFamilyBars" class="space-y-4"></div>
+      <p class="viz-meaning">How many job roles are in each family.</p>
+      <div id="familiesChart" class="viz-chart"></div>
+      <div id="familiesTable" class="viz-table" hidden></div>
     </article>
   </section>
 
   <section class="mx-auto grid max-w-7xl gap-4 px-4 pb-10 sm:px-6 lg:grid-cols-2 lg:px-8">
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
+    <article class="data-card viz-card">
+      <div class="viz-card-head">
         <h2 class="font-headline text-xl font-extrabold text-primary">Top Skill Keywords</h2>
+        <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="skills">Table</button>
       </div>
-      <div id="skillBars" class="space-y-4"></div>
+      <p class="viz-meaning">Skills required by the largest number of roles.</p>
+      <div id="skillsChart" class="viz-chart"></div>
+      <div id="skillsTable" class="viz-table" hidden></div>
     </article>
 
-    <article class="data-card p-5">
-      <div class="mb-5 flex items-center justify-between gap-3">
+    <article class="data-card viz-card">
+      <div class="viz-card-head">
         <h2 class="font-headline text-xl font-extrabold text-primary">Top Text Keywords</h2>
+        <button class="viz-table-toggle" type="button" aria-pressed="false" data-viz="textKeywords">Table</button>
       </div>
-      <div id="keywordBars" class="space-y-4"></div>
+      <p class="viz-meaning">Words used most often in the role requirements.</p>
+      <div id="textKeywordsChart" class="viz-chart"></div>
+      <div id="textKeywordsTable" class="viz-table" hidden></div>
     </article>
   </section>
 
@@ -1117,72 +1330,6 @@ function renderMetricCards(containerId, metrics) {
   startCountUps(container);
 }
 
-function renderAdminMetrics(summary) {
-  const metrics = [
-    { label: "Registered users", value: summary.registered_users, detail: "Accounts currently registered." },
-    { label: "Resume evaluations", value: summary.resume_evaluations, detail: "Analyses recorded by the system." },
-    { label: "Users evaluated", value: summary.evaluating_users, detail: "Accounts with at least one analysis." },
-    { label: "Download records", value: summary.download_records, detail: "Optimised resumes downloaded." }
-  ];
-  const container = document.getElementById("adminMetricGrid");
-  container.innerHTML = metrics.map((item) => `
-    <article class="admin-overview-row">
-      <strong ${countUpAttributes(item.value)}>${escapeHtml(formatNumber(item.value))}</strong>
-      <div><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.detail)}</p></div>
-    </article>
-  `).join("");
-  startCountUps(container);
-}
-
-function formatChange(value) {
-  const number = Number(value || 0);
-  if (number > 0) return "+" + scoreFormatter.format(number);
-  if (number < 0) return "\u2212" + scoreFormatter.format(Math.abs(number));
-  return "0";
-}
-
-function changeClass(value) {
-  const number = Number(value || 0);
-  if (number >= 1) return "admin-gain";
-  if (number <= -1) return "text-error";
-  return "";
-}
-
-// Real re-checks only: the same student checked the same role again.
-function renderImprovement(measured) {
-  const summary = measured?.summary || {};
-  const students = Array.isArray(measured?.students) ? measured.students : [];
-  const rechecked = Number(summary.students_rechecked || 0);
-  const grid = document.getElementById("improvementGrid");
-  const details = document.getElementById("improvementStudents");
-  if (!rechecked) {
-    grid.innerHTML = '<p class="col-span-full rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">No student has checked the same role twice yet.</p>';
-    details.hidden = true;
-    return;
-  }
-  const metrics = [
-    { label: "Checked again", value: `${formatNumber(rechecked)} of ${formatNumber(summary.students_evaluated)}` },
-    { label: "Improved", value: `${formatNumber(summary.improved)} of ${formatNumber(rechecked)}` },
-    { label: "Avg. change", value: formatChange(summary.average_change) },
-    { label: "Fixed an ATS issue", value: `${formatNumber(summary.fixed_ats_issue)} of ${formatNumber(rechecked)}` }
-  ];
-  grid.innerHTML = metrics.map((item) => `
-    <div class="rounded-xl bg-surface-container-low p-4">
-      <p class="text-xs font-bold uppercase text-on-surface-variant">${escapeHtml(item.label)}</p>
-      <p class="mt-3 font-headline text-2xl font-extrabold text-primary">${escapeHtml(item.value)}</p>
-    </div>
-  `).join("");
-  document.getElementById("improvementStudentsToggle").textContent = `See each student (${formatNumber(students.length)})`;
-  document.getElementById("improvementStudentList").innerHTML = students.map((student) => `
-    <li class="admin-recheck-row bg-surface-container-low" title="${escapeHtml(formatDate(student.first_checked_at))} \u2192 ${escapeHtml(formatDate(student.latest_checked_at))}">
-      <p class="admin-recheck-name text-on-surface" data-no-translate>${escapeHtml(student.user_name || "Deleted user")}</p>
-      <p class="admin-recheck-role text-on-surface-variant">${escapeHtml(student.target_role)}</p>
-      <p class="admin-recheck-scores text-on-surface">${escapeHtml(scoreFormatter.format(Number(student.first_score || 0)))} \u2192 ${escapeHtml(scoreFormatter.format(Number(student.latest_score || 0)))} <span class="${changeClass(student.score_change)}">${escapeHtml(formatChange(student.score_change))}</span></p>
-    </li>
-  `).join("");
-  details.hidden = false;
-}
-
 function renderDatasetMetrics(summary) {
   renderMetricCards("datasetMetricGrid", [
     { label: "Job Roles", value: summary.total_roles },
@@ -1192,7 +1339,7 @@ function renderDatasetMetrics(summary) {
   ]);
 }
 
-const DATASET_BAR_IDS = ["requirementTypeBars", "roleFamilyBars", "skillBars", "keywordBars"];
+const DATASET_BAR_IDS = ["reqTypesChart", "familiesChart", "skillsChart", "textKeywordsChart"];
 
 // The dashboard opens as soon as account data arrives; the dataset fills in after.
 function renderDatasetLoading() {
@@ -1210,29 +1357,6 @@ function renderDatasetError() {
   DATASET_BAR_IDS.forEach((id) => {
     document.getElementById(id).innerHTML = '<p class="text-sm font-semibold text-on-surface-variant">No data available.</p>';
   });
-}
-
-function renderBars(elementId, items, labelKey = "label", valueKey = "value", suffix = "") {
-  const container = document.getElementById(elementId);
-  const cleanItems = Array.isArray(items) ? items.filter(Boolean).slice(0, 15) : [];
-  const maxValue = Math.max(1, ...cleanItems.map((item) => Number(item[valueKey] || 0)));
-  container.innerHTML = cleanItems.map((item, index) => {
-    const label = item[labelKey] || item.label || "";
-    const value = Number(item[valueKey] || item.value || 0);
-    const width = value > 0 ? (value / maxValue) * 100 : 0;
-    const color = barColors[index % barColors.length];
-    return `
-      <div>
-        <div class="mb-1 flex items-center justify-between gap-3">
-          <span class="truncate text-sm font-bold text-on-surface">${escapeHtml(label)}</span>
-          <span class="shrink-0 text-sm font-bold text-on-surface-variant">${formatNumber(value)}${suffix}</span>
-        </div>
-        <div class="bar-track">
-          <div class="bar-fill" style="width:${width.toFixed(2)}%; background:${color};"></div>
-        </div>
-      </div>
-    `;
-  }).join("") || `<p class="text-sm font-semibold text-on-surface-variant">No data available.</p>`;
 }
 
 const LIST_PAGE_SIZE = 5;
@@ -1268,17 +1392,18 @@ function matchesDateFilter(value, filter) {
 
 function evaluationRow(item) {
   const isDeleted = item.user_id === null || item.user_id === undefined;
-  const name = isDeleted ? "Deleted user" : item.user_name;
+  const name = studentLabel(item.user_id, item.user_name, item.is_admin);
+  const avatar = isDeleted ? "?" : adminView.hideNames ? (item.is_admin ? "A" : "S") : initials(name);
   return `
     <li class="admin-list-row">
-      <span class="admin-avatar" aria-hidden="true">${escapeHtml(isDeleted ? "?" : initials(name))}</span>
+      <span class="admin-avatar" aria-hidden="true">${escapeHtml(avatar)}</span>
       <div class="admin-list-main">
-        <p class="admin-list-name"><span ${isDeleted ? "" : "data-no-translate"} title="${escapeHtml(item.user_email || "")}">${escapeHtml(name)}</span></p>
+        <p class="admin-list-name"><span ${isDeleted ? "" : nameAttributes()} title="${escapeHtml(adminView.hideNames ? "" : item.user_email || "")}">${escapeHtml(name)}</span>${item.is_admin ? '<span class="pill bg-primary-fixed text-primary">Admin</span>' : ""}</p>
         <p class="admin-list-meta"><span>${escapeHtml(item.target_role)}</span><span aria-hidden="true">·</span><span title="${escapeHtml(item.uploaded_resume_name)}" data-no-translate>${escapeHtml(item.uploaded_resume_name)}</span></p>
       </div>
       <div class="admin-list-score" title="${escapeHtml(formatDate(item.created_at))}">
         <strong>${formatScore(item.before_score)}</strong>
-        <small>${typeof item.score_change_since_last === "number" ? `<span class="${changeClass(item.score_change_since_last)}">${formatChange(item.score_change_since_last)}</span> · ` : ""}${formatDate(item.created_at, false)}</small>
+        <small>${typeof item.score_change_since_last === "number" ? `<span class="${changeClass(item.score_change_since_last)}">${changeText(item.score_change_since_last)}</span> · ` : ""}${formatDate(item.created_at, false)}</small>
       </div>
       <button class="admin-view-button" type="button" data-action="view-report" data-analysis-id="${escapeHtml(item.id)}" aria-label="View report for ${escapeHtml(name)}">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
@@ -1292,10 +1417,10 @@ function userRow(user) {
   const count = Number(user.evaluation_count || 0);
   return `
     <li class="admin-list-row">
-      <span class="admin-avatar" aria-hidden="true">${escapeHtml(initials(user.full_name))}</span>
+      <span class="admin-avatar" aria-hidden="true">${escapeHtml(adminView.hideNames ? (user.is_admin ? "A" : "S") : initials(user.full_name))}</span>
       <div class="admin-list-main">
-        <p class="admin-list-name"><span data-no-translate>${escapeHtml(user.full_name)}</span>${user.is_admin ? '<span class="pill bg-primary-fixed text-primary">Admin</span>' : ""}</p>
-        <p class="admin-list-meta"><span data-no-translate>${escapeHtml(user.email)}</span></p>
+        <p class="admin-list-name"><span ${nameAttributes()}>${escapeHtml(studentLabel(user.id, user.full_name, user.is_admin))}</span>${user.is_admin ? '<span class="pill bg-primary-fixed text-primary">Admin</span>' : ""}</p>
+        <p class="admin-list-meta">${adminView.hideNames ? "<span>Email hidden</span>" : `<span data-no-translate>${escapeHtml(user.email)}</span>`}</p>
       </div>
       <div class="admin-list-score" title="${escapeHtml(count ? formatDate(user.last_evaluation_at) : "")}">
         <strong>${count ? formatScore(user.latest_score) : "–"}</strong>
@@ -1779,6 +1904,438 @@ async function loadReportDraft() {
   }
 }
 
+// ---------------------------------------------------------------- dashboard charts
+// Every chart is drawn from the data in HTML, has a hover/focus tooltip and a table view.
+const adminView = { data: null, period: "all", range: null, hideNames: false, requestId: 0 };
+const vizTables = {};
+
+function uiLanguage() {
+  const common = window.CareerNavigatorCommon;
+  return common && typeof common.getLanguage === "function" && common.getLanguage() === "ms" ? "ms" : "en";
+}
+
+function formatDay(date, withWeekday = false) {
+  return date.toLocaleDateString(uiLanguage() === "ms" ? "ms-MY" : "en-GB", withWeekday
+    ? { weekday: "short", day: "numeric", month: "short" }
+    : { day: "numeric", month: "short" });
+}
+
+function formatChange(value) {
+  const number = Number(value || 0);
+  if (number > 0) return "+" + scoreFormatter.format(number);
+  if (number < 0) return "\u2212" + scoreFormatter.format(Math.abs(number));
+  return "0";
+}
+
+function changeClass(value) {
+  const number = Number(value || 0);
+  if (number >= 1) return "viz-up";
+  if (number <= -1) return "viz-down";
+  return "viz-flat";
+}
+
+function changeText(value) {
+  const number = Number(value || 0);
+  const icon = number >= 1 ? "\u25B2 " : number <= -1 ? "\u25BC " : "";
+  return icon + formatChange(number);
+}
+
+function countLabel(value, unit) {
+  const number = Number(value || 0);
+  const singular = { checks: "check", requirements: "requirement", roles: "role", mentions: "mention" }[unit] || unit;
+  return `${formatNumber(number)} ${number === 1 ? singular : unit}`;
+}
+
+// Student numbers stay the same while names are hidden, so screenshots can be matched to the table.
+let studentNumbers = new Map();
+function buildStudentNumbers(users) {
+  studentNumbers = new Map(
+    users.filter((user) => !user.is_admin)
+      .sort((a, b) => Number(a.id) - Number(b.id))
+      .map((user, index) => [String(user.id), index + 1])
+  );
+}
+
+function studentLabel(userId, name, isAdmin = false) {
+  if (userId === null || userId === undefined) return "Deleted user";
+  if (!adminView.hideNames) return name || "Deleted user";
+  if (isAdmin) return "Admin";
+  return `Student ${studentNumbers.get(String(userId)) || "?"}`;
+}
+
+function nameAttributes() {
+  return adminView.hideNames ? "" : "data-no-translate";
+}
+
+function tipAttributes(value, lines) {
+  return `tabindex="0" data-tip-value="${escapeHtml(value)}" data-tip-lines="${escapeHtml(lines.filter(Boolean).join("\n"))}"`;
+}
+
+function setVizTable(key, headers, rows) {
+  vizTables[key] = { headers, rows };
+  const container = document.getElementById(`${key}Table`);
+  if (!container) return;
+  if (!rows.length) {
+    container.innerHTML = '<p class="viz-empty">No data available.</p>';
+    return;
+  }
+  container.innerHTML = `
+    <table>
+      <thead><tr>${headers.map((header) => `<th class="${header.num ? "num" : ""}" scope="col">${escapeHtml(header.label)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map((row) => `<tr>${row.map((cell, index) => `<td class="${headers[index].num ? "num" : ""}" ${headers[index].name ? nameAttributes() : ""}>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table>`;
+}
+
+function emptyChart(id, message) {
+  document.getElementById(id).innerHTML = `<p class="viz-empty">${escapeHtml(message)}</p>`;
+}
+
+function niceScale(maxValue) {
+  const max = Math.max(1, maxValue);
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((candidate) => max / candidate <= 4) || Math.ceil(max / 4);
+  const top = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let value = 0; value <= top; value += step) ticks.push(value);
+  return { top, ticks };
+}
+
+function renderKpis(summary, measured) {
+  const progress = measured?.summary || {};
+  const tiles = [
+    { label: "Students who checked", value: formatNumber(summary.students_checked), meaning: "Student accounts with at least one resume check." },
+    { label: "Resume checks", value: formatNumber(summary.student_checks), meaning: "Resumes analysed in this period." },
+    { label: "Average score", value: summary.student_checks ? scoreFormatter.format(Number(summary.average_score || 0)) : "\u2013", unit: summary.student_checks ? "/100" : "", meaning: "Average UTS CS Readiness Score of these checks." },
+    { label: "Improved after checking again", value: `${formatNumber(progress.improved || 0)} of ${formatNumber(progress.students_rechecked || 0)}`, meaning: "Students whose score rose for the same role." },
+    { label: "Optimised resumes downloaded", value: formatNumber(summary.download_records), meaning: "Drafts students downloaded after the feedback." }
+  ];
+  document.getElementById("kpiRow").innerHTML = tiles.map((tile) => `
+    <article class="kpi-tile">
+      <h3>${escapeHtml(tile.label)}</h3>
+      <strong>${escapeHtml(tile.value)}${tile.unit ? `<small>${escapeHtml(tile.unit)}</small>` : ""}</strong>
+      <p>${escapeHtml(tile.meaning)}</p>
+    </article>
+  `).join("");
+}
+
+function startOfDay(date) {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
+
+function dayKey(date) {
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function renderDaily(evaluations) {
+  const dates = evaluations.filter((item) => !item.is_admin).map((item) => parseServerDate(item.created_at)).filter(Boolean);
+  if (!dates.length) {
+    emptyChart("dailyChart", "No resume checks in this period.");
+    setVizTable("daily", [], []);
+    return;
+  }
+  let first = startOfDay(new Date(Math.min(...dates)));
+  let last = startOfDay(new Date(Math.max(...dates)));
+  if (adminView.range) {
+    first = startOfDay(adminView.range.from);
+    last = startOfDay(new Date(Math.min(adminView.range.to.getTime() - 1, Date.now())));
+  }
+  const days = [];
+  for (let day = new Date(first); day <= last; day.setDate(day.getDate() + 1)) days.push(new Date(day));
+  // Long periods are shown per week so the bars stay readable.
+  const weekly = days.length > 45;
+  const buckets = new Map();
+  days.forEach((day) => {
+    const start = new Date(day);
+    if (weekly) start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const key = dayKey(start);
+    if (!buckets.has(key)) buckets.set(key, { start, count: 0 });
+  });
+  dates.forEach((date) => {
+    const start = startOfDay(date);
+    if (weekly) start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const bucket = buckets.get(dayKey(start));
+    if (bucket) bucket.count += 1;
+  });
+  const items = [...buckets.values()];
+  const peak = Math.max(...items.map((item) => item.count));
+  const scale = niceScale(peak);
+  const labelEvery = Math.max(1, Math.ceil(items.length / 7));
+  const peakIndex = items.findIndex((item) => item.count === peak);
+  const slot = 100 / items.length;
+  document.getElementById("dailyChart").innerHTML = `
+    <div class="viz-columns">
+      <div class="viz-yaxis" aria-hidden="true">${scale.ticks.map((tick) => `<span style="bottom:${(tick / scale.top) * 100}%">${formatNumber(tick)}</span>`).join("")}</div>
+      <div class="viz-plot">
+        ${scale.ticks.slice(1).map((tick) => `<span class="viz-gridline" style="bottom:${(tick / scale.top) * 100}%"></span>`).join("")}
+        <div class="viz-bars">
+          ${items.map((item, index) => {
+            const height = (item.count / scale.top) * 100;
+            const label = weekly ? `${translateUiText("Week of")} ${formatDay(item.start)}` : formatDay(item.start, true);
+            return `<div class="viz-col" ${tipAttributes(countLabel(item.count, "checks"), [label])} aria-label="${escapeHtml(label)}: ${escapeHtml(countLabel(item.count, "checks"))}">
+              ${item.count ? `<i style="height:${height.toFixed(2)}%"></i>` : ""}
+              ${index === peakIndex ? `<b style="bottom:calc(${height.toFixed(2)}% + .3rem)">${formatNumber(item.count)}</b>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+      <div class="viz-xaxis" aria-hidden="true">${items.map((item, index) => index % labelEvery === 0
+        ? `<span style="left:${(slot * index + slot / 2).toFixed(2)}%">${escapeHtml(formatDay(item.start))}</span>` : "").join("")}</div>
+    </div>`;
+  setVizTable("daily", [{ label: weekly ? "Week of" : "Day" }, { label: "Checks", num: true }],
+    items.map((item) => [formatDay(item.start, !weekly), formatNumber(item.count)]));
+}
+
+function renderBands(distribution, averageScore) {
+  const items = (Array.isArray(distribution) ? distribution : []).filter(Boolean);
+  const total = items.reduce((sum, item) => sum + Number(item.value || 0), 0);
+  if (!total) {
+    emptyChart("bandsChart", "No resume checks in this period.");
+    setVizTable("bands", [], []);
+    return;
+  }
+  const share = (value) => Math.round((Number(value || 0) / total) * 100);
+  const average = Number(averageScore || 0);
+  const averageBand = items[average >= 80 ? 2 : average >= 60 ? 1 : 0];
+  document.getElementById("bandsChart").innerHTML = `
+    <div class="viz-segbar" role="img" aria-label="${escapeHtml(items.map((item) => `${translateUiText(item.label)}: ${share(item.value)}%`).join(", "))}">
+      ${items.map((item, index) => Number(item.value || 0) > 0 ? `
+        <span class="viz-seg is-${index + 1}" style="flex-grow:${Number(item.value)}" ${tipAttributes(countLabel(item.value, "checks"), [item.label, `${share(item.value)}%`])}>${share(item.value) >= 12 ? `${share(item.value)}%` : ""}</span>` : "").join("")}
+    </div>
+    <ul class="viz-legend">
+      ${items.map((item, index) => `<li><span class="viz-swatch is-${index + 1}" aria-hidden="true"></span><span>${escapeHtml(item.label)}</span><span>${escapeHtml(countLabel(item.value, "checks"))}</span></li>`).join("")}
+    </ul>
+    <div class="viz-avg">
+      <p><span>Average score</span><strong>${escapeHtml(scoreFormatter.format(average))}</strong></p>
+      <div class="viz-avg-track" ${tipAttributes(`${scoreFormatter.format(average)}/100`, [averageBand ? averageBand.label : ""])} aria-label="${escapeHtml(translateUiText("Average score"))}: ${escapeHtml(scoreFormatter.format(average))}/100">
+        <span class="is-1" style="width:60%"></span><span class="is-2" style="width:20%"></span><span class="is-3" style="width:20%"></span>
+        <b style="left:${Math.min(100, Math.max(0, average)).toFixed(1)}%"></b>
+      </div>
+      <div class="viz-avg-ticks" aria-hidden="true"><span style="left:0%">0</span><span style="left:60%">60</span><span style="left:80%">80</span><span style="left:100%">100</span></div>
+    </div>`;
+  setVizTable("bands", [{ label: "Score band" }, { label: "Checks", num: true }, { label: "Share", num: true }],
+    items.map((item) => [item.label, formatNumber(item.value), `${share(item.value)}%`])
+      .concat([["Average score", scoreFormatter.format(average), ""]]));
+}
+
+function renderRecheck(measured) {
+  const summary = measured?.summary || {};
+  const students = (Array.isArray(measured?.students) ? measured.students : []).slice()
+    .sort((a, b) => Number(b.score_change || 0) - Number(a.score_change || 0));
+  const rechecked = Number(summary.students_rechecked || 0);
+  document.getElementById("recheckStats").innerHTML = [
+    { label: "Checked again", value: `${formatNumber(rechecked)} of ${formatNumber(summary.students_evaluated || 0)}` },
+    { label: "Improved", value: `${formatNumber(summary.improved || 0)} of ${formatNumber(rechecked)}` },
+    { label: "Avg. change", value: formatChange(summary.average_change) },
+    { label: "Fixed an ATS issue", value: `${formatNumber(summary.fixed_ats_issue || 0)} of ${formatNumber(rechecked)}` }
+  ].map((item) => `<div><span>${escapeHtml(item.label)}</span><strong>${escapeHtml(item.value)}</strong></div>`).join("");
+  if (!students.length) {
+    emptyChart("recheckChart", "No student has checked the same role twice yet.");
+    setVizTable("recheck", [], []);
+    return;
+  }
+  const scores = students.flatMap((student) => [Number(student.first_score || 0), Number(student.latest_score || 0)]);
+  const low = Math.max(0, Math.floor((Math.min(...scores) - 5) / 10) * 10);
+  const high = Math.min(100, Math.ceil((Math.max(...scores) + 5) / 10) * 10);
+  const step = high - low > 50 ? 25 : 10;
+  const ticks = [];
+  for (let tick = Math.ceil(low / step) * step; tick <= high; tick += step) ticks.push(tick);
+  const x = (value) => ((Number(value || 0) - low) / Math.max(1, high - low)) * 100;
+  const axis = `<div class="viz-db-axis" aria-hidden="true"><span></span><div class="viz-db-scale">${ticks.map((tick) => `<span style="left:${x(tick).toFixed(2)}%">${tick}</span>`).join("")}</div><span></span></div>`;
+  document.getElementById("recheckChart").innerHTML = `
+    <ul class="viz-legend-inline">
+      <li><span class="viz-dot is-first" aria-hidden="true"></span>First check</li>
+      <li><span class="viz-dot is-latest" aria-hidden="true"></span>Latest check</li>
+    </ul>
+    <div class="viz-dumbbell">
+      ${axis}
+      ${students.map((student) => {
+        const name = studentLabel(student.user_id, student.user_name);
+        const from = x(student.first_score);
+        const to = x(student.latest_score);
+        const lines = [
+          `${name} \u00B7 ${student.target_role}`,
+          `${scoreFormatter.format(Number(student.first_score || 0))} \u2192 ${scoreFormatter.format(Number(student.latest_score || 0))}`,
+          `${formatDate(student.first_checked_at, false)} \u2192 ${formatDate(student.latest_checked_at, false)}`,
+          `${translateUiText("ATS issues fixed")}: ${formatNumber(student.ats_issues_fixed || 0)}`,
+          `${translateUiText("Keywords now found")}: ${formatNumber(student.keywords_now_matched || 0)}`
+        ];
+        return `<div class="viz-db-row" ${tipAttributes(changeText(student.score_change), lines)}>
+          <div class="viz-db-label"><strong ${nameAttributes()}>${escapeHtml(name)}</strong><small>${escapeHtml(student.target_role)}</small></div>
+          <div class="viz-db-track">
+            ${ticks.map((tick) => `<span class="viz-db-grid" style="left:${x(tick).toFixed(2)}%"></span>`).join("")}
+            <span class="viz-db-line" style="left:${Math.min(from, to).toFixed(2)}%;width:${Math.abs(to - from).toFixed(2)}%"></span>
+            <span class="viz-db-dot is-first" style="left:${from.toFixed(2)}%"></span>
+            <span class="viz-db-dot is-latest" style="left:${to.toFixed(2)}%"></span>
+          </div>
+          <span class="viz-db-change ${changeClass(student.score_change)}">${escapeHtml(changeText(student.score_change))}</span>
+        </div>`;
+      }).join("")}
+    </div>`;
+  setVizTable("recheck", [
+    { label: "Student", name: true }, { label: "Role" }, { label: "Checks", num: true }, { label: "First", num: true },
+    { label: "Latest", num: true }, { label: "Change", num: true }, { label: "ATS issues fixed", num: true },
+    { label: "Keywords now found", num: true }, { label: "First check" }, { label: "Latest check" }
+  ], students.map((student) => [
+    studentLabel(student.user_id, student.user_name), student.target_role, formatNumber(student.checks),
+    scoreFormatter.format(Number(student.first_score || 0)), scoreFormatter.format(Number(student.latest_score || 0)),
+    formatChange(student.score_change), formatNumber(student.ats_issues_fixed || 0), formatNumber(student.keywords_now_matched || 0),
+    formatDate(student.first_checked_at), formatDate(student.latest_checked_at)
+  ]));
+}
+
+// Ranked bars: one hue for every bar, the value at the tip, the unit in the tooltip.
+function renderBars(elementId, items, labelKey = "label", valueKey = "value", unit = "checks", tableKey = "", labelHeader = "Item") {
+  const container = document.getElementById(elementId);
+  const cleanItems = Array.isArray(items) ? items.filter(Boolean).slice(0, 10) : [];
+  const maxValue = Math.max(1, ...cleanItems.map((item) => Number(item[valueKey] || 0)));
+  container.innerHTML = cleanItems.length ? `<ul class="viz-hbars">${cleanItems.map((item) => {
+    const label = String(item[labelKey] || item.label || "");
+    const value = Number(item[valueKey] || item.value || 0);
+    return `<li class="viz-hbar" ${tipAttributes(countLabel(value, unit), [label])}>
+      <p>${escapeHtml(label)}</p>
+      <div><i style="width:calc((100% - 3.5rem) * ${(value / maxValue).toFixed(4)})"></i><span>${formatNumber(value)}</span></div>
+    </li>`;
+  }).join("")}</ul>` : '<p class="viz-empty">No data available.</p>';
+  if (tableKey) {
+    setVizTable(tableKey, [{ label: labelHeader }, { label: unit.charAt(0).toUpperCase() + unit.slice(1), num: true }],
+      cleanItems.map((item) => [String(item[labelKey] || item.label || ""), formatNumber(item[valueKey] || item.value || 0)]));
+  }
+}
+
+function renderDashboard(adminData) {
+  adminView.data = adminData;
+  buildStudentNumbers(Array.isArray(adminData.users) ? adminData.users : []);
+  const evaluations = Array.isArray(adminData.recent_evaluations) ? adminData.recent_evaluations : [];
+  renderKpis(adminData.summary || {}, adminData.measured_progress);
+  renderDaily(evaluations);
+  renderBands(adminData.score_distribution, adminData.summary?.average_score);
+  renderRecheck(adminData.measured_progress);
+  renderBars("rolesChart", adminData.top_evaluated_roles, "label", "value", "checks", "roles", "Role");
+  renderBars("issuesChart", adminData.top_ats_issues, "label", "value", "checks", "issues", "ATS issue");
+  renderBars("keywordsChart", adminData.top_missing_keywords, "label", "value", "checks", "keywords", "Keyword");
+  renderEvaluationList(evaluations);
+  renderUserList(adminData.users || []);
+}
+
+// One tooltip for every chart; it follows hover and keyboard focus.
+const vizTooltip = document.createElement("div");
+vizTooltip.className = "viz-tooltip";
+vizTooltip.setAttribute("role", "tooltip");
+vizTooltip.hidden = true;
+document.body.appendChild(vizTooltip);
+
+function showVizTooltip(target, clientX, clientY) {
+  vizTooltip.replaceChildren();
+  const value = document.createElement("strong");
+  value.textContent = target.dataset.tipValue || "";
+  vizTooltip.appendChild(value);
+  String(target.dataset.tipLines || "").split("\n").filter(Boolean).forEach((line) => {
+    const row = document.createElement("span");
+    row.textContent = line;
+    vizTooltip.appendChild(row);
+  });
+  vizTooltip.hidden = false;
+  const box = vizTooltip.getBoundingClientRect();
+  const left = Math.min(window.innerWidth - box.width - 8, Math.max(8, clientX + 14));
+  const top = clientY - box.height - 14 < 8 ? clientY + 18 : clientY - box.height - 14;
+  vizTooltip.style.left = `${left}px`;
+  vizTooltip.style.top = `${top}px`;
+}
+
+document.addEventListener("pointermove", (event) => {
+  const target = event.target.closest && event.target.closest("[data-tip-value]");
+  if (target) showVizTooltip(target, event.clientX, event.clientY);
+  else if (!vizTooltip.hidden && !(document.activeElement && document.activeElement.matches("[data-tip-value]"))) vizTooltip.hidden = true;
+});
+document.addEventListener("focusin", (event) => {
+  const target = event.target.closest && event.target.closest("[data-tip-value]");
+  if (!target) return;
+  const box = target.getBoundingClientRect();
+  showVizTooltip(target, box.left + box.width / 2, box.top);
+});
+document.addEventListener("focusout", () => { vizTooltip.hidden = true; });
+window.addEventListener("scroll", () => { vizTooltip.hidden = true; }, { passive: true });
+
+document.querySelectorAll(".viz-table-toggle").forEach((button) => {
+  button.addEventListener("click", () => {
+    const key = button.dataset.viz;
+    const showTable = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(showTable));
+    button.textContent = translateUiText(showTable ? "Chart" : "Table");
+    document.getElementById(`${key}Chart`).hidden = showTable;
+    document.getElementById(`${key}Table`).hidden = !showTable;
+    const stats = key === "recheck" ? document.getElementById("recheckStats") : null;
+    if (stats) stats.hidden = false;
+  });
+});
+
+function periodRange() {
+  if (adminView.period === "all") return null;
+  if (adminView.period === "custom") {
+    const fromValue = document.getElementById("periodFrom").value;
+    const toValue = document.getElementById("periodTo").value;
+    if (!fromValue || !toValue) return undefined;
+    const from = new Date(`${fromValue}T00:00:00`);
+    const to = new Date(`${toValue}T00:00:00`);
+    to.setDate(to.getDate() + 1);
+    return from < to ? { from, to } : undefined;
+  }
+  const to = new Date();
+  const from = startOfDay(new Date(to.getTime() - (Number(adminView.period) - 1) * DAY_MS));
+  return { from, to };
+}
+
+function dashboardPath() {
+  if (!adminView.range) return "/admin/dashboard-insights";
+  const query = new URLSearchParams({ from: adminView.range.from.toISOString(), to: adminView.range.to.toISOString() });
+  return `/admin/dashboard-insights?${query}`;
+}
+
+// A period change keeps the current charts (dimmed) until the new data arrives.
+async function refreshDashboard() {
+  const range = periodRange();
+  if (range === undefined) return;
+  adminView.range = range;
+  const requestId = ++adminView.requestId;
+  const report = document.querySelector(".admin-insights");
+  report.classList.add("is-loading");
+  try {
+    const adminData = await fetchAdminJson(dashboardPath());
+    if (adminData && requestId === adminView.requestId) renderDashboard(adminData);
+  } catch (error) {
+    if (requestId === adminView.requestId) showPageMessage(error.message || "Could not load this period.", "error");
+  } finally {
+    if (requestId === adminView.requestId) report.classList.remove("is-loading");
+  }
+}
+
+document.getElementById("periodChips").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-period]");
+  if (!button) return;
+  adminView.period = button.dataset.period;
+  document.querySelectorAll("#periodChips button").forEach((chip) => chip.setAttribute("aria-pressed", String(chip === button)));
+  const custom = document.getElementById("periodCustom");
+  custom.hidden = adminView.period !== "custom";
+  if (adminView.period === "custom") {
+    const fromInput = document.getElementById("periodFrom");
+    const toInput = document.getElementById("periodTo");
+    if (!toInput.value) toInput.value = dayKey(new Date());
+    if (!fromInput.value) fromInput.value = dayKey(new Date(Date.now() - 13 * DAY_MS));
+  }
+  refreshDashboard();
+});
+["periodFrom", "periodTo"].forEach((id) => document.getElementById(id).addEventListener("change", refreshDashboard));
+
+document.getElementById("hideNamesToggle").addEventListener("change", (event) => {
+  adminView.hideNames = event.target.checked;
+  if (!adminView.data) return;
+  renderRecheck(adminView.data.measured_progress);
+  renderAdminList("evaluation");
+  renderAdminList("user");
+});
+
 // A newer refresh supersedes an older one that is still waiting for data.
 let insightsRequestId = 0;
 
@@ -1805,16 +2362,11 @@ async function loadInsights() {
   datasetRequest.catch(() => {});
 
   try {
-    const adminData = await fetchAdminJson("/admin/dashboard-insights");
+    const adminData = await fetchAdminJson(dashboardPath());
     if (!adminData || requestId !== insightsRequestId) {
       return;
     }
-    renderAdminMetrics(adminData.summary || {});
-    renderImprovement(adminData.measured_progress);
-    renderBars("scoreDistributionBars", adminData.score_distribution || []);
-    renderBars("evaluatedRoleBars", adminData.top_evaluated_roles || []);
-    renderEvaluationList(adminData.recent_evaluations || []);
-    renderUserList(adminData.users || []);
+    renderDashboard(adminData);
     if (adminDashboard.hidden) {
       renderDatasetLoading();
       await finishLoadingProgress();
@@ -1844,12 +2396,13 @@ async function loadInsights() {
     }
     renderDatasetMetrics(datasetData.summary || {});
     renderBars(
-      "requirementTypeBars",
-      (datasetData.chart_data?.requirement_type_bar || []).map((item) => ({ ...item, label: toTitleCase(item.label) }))
+      "reqTypesChart",
+      (datasetData.chart_data?.requirement_type_bar || []).map((item) => ({ ...item, label: toTitleCase(item.label) })),
+      "label", "value", "requirements", "reqTypes", "Requirement type"
     );
-    renderBars("roleFamilyBars", datasetData.chart_data?.role_family_bar || []);
-    renderBars("skillBars", datasetData.top_skill_keywords || [], "skill", "role_count", " roles");
-    renderBars("keywordBars", datasetData.top_text_keywords || [], "keyword", "count", "");
+    renderBars("familiesChart", datasetData.chart_data?.role_family_bar || [], "label", "value", "roles", "families", "Role family");
+    renderBars("skillsChart", datasetData.top_skill_keywords || [], "skill", "role_count", "roles", "skills", "Skill");
+    renderBars("textKeywordsChart", datasetData.top_text_keywords || [], "keyword", "count", "mentions", "textKeywords", "Keyword");
   } catch (error) {
     if (requestId === insightsRequestId) {
       renderDatasetError();
