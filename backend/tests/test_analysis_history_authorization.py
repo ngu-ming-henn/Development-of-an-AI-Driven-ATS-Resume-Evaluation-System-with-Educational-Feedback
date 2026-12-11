@@ -236,7 +236,8 @@ class AnalysisHistoryAuthorizationTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), expected_payload)
-        build_dashboard.assert_called_once_with()
+        # No period filter in the request: both bounds are empty.
+        build_dashboard.assert_called_once_with(None, None)
         with self.client.session_transaction() as current_session:
             self.assertTrue(current_session["is_admin"])
         self.assert_database_resources_closed()
