@@ -103,35 +103,18 @@ class SearchFileRouteTests(unittest.TestCase):
 
 
 class GoogleVerificationTests(unittest.TestCase):
-    def setUp(self):
-        self.client = app_module.app.test_client()
+    TAG = '<meta name="google-site-verification" content="clxhrQdLEdkW5PFY_pWVKhnCr0QowPR0vH3ylCwKEws">'
 
-    def test_no_tag_without_the_setting(self):
-        with patch.dict(os.environ, {"GOOGLE_SITE_VERIFICATION": ""}):
-            for path in ("/", "/home_page.html"):
-                with self.subTest(path=path):
-                    response = self.client.get(path)
-                    self.assertEqual(response.status_code, 200)
-                    self.assertNotIn("google-site-verification", response.get_data(as_text=True))
-
-    def test_tag_added_from_the_setting(self):
-        token = "Ab3_dE-fGhIjKlMnOpQrStUvWxYz0123456789abcd"
-        with patch.dict(os.environ, {"GOOGLE_SITE_VERIFICATION": f"  {token}  "}):
-            for path in ("/", "/home_page.html"):
-                with self.subTest(path=path):
-                    response = self.client.get(path)
-                    page = response.get_data(as_text=True)
-                    self.assertEqual(response.status_code, 200)
-                    self.assertEqual(response.mimetype, "text/html")
-                    self.assertIn(f'<meta name="google-site-verification" content="{token}">', head_of(page))
-                    self.assertEqual(page.count("google-site-verification"), 1)
-                    self.assertIn("no-store", response.headers["Cache-Control"])
-
-    def test_unsafe_setting_is_ignored(self):
-        with patch.dict(os.environ, {"GOOGLE_SITE_VERIFICATION": 'abc"><script>alert(1)</script>'}):
-            page = self.client.get("/").get_data(as_text=True)
-            self.assertNotIn("google-site-verification", page)
-            self.assertNotIn("<script>alert(1)</script>", page)
+    def test_home_page_carries_the_search_console_tag_once(self):
+        client = app_module.app.test_client()
+        for path in ("/", "/home_page.html"):
+            with self.subTest(path=path):
+                response = client.get(path)
+                self.addCleanup(response.close)
+                page = response.get_data(as_text=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(self.TAG, head_of(page))
+                self.assertEqual(page.count("google-site-verification"), 1)
 
 
 if __name__ == "__main__":

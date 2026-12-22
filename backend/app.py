@@ -15259,38 +15259,14 @@ def serve_frontend_page(page_name: str):
     return response
 
 
-# Google Search Console ownership check. Set GOOGLE_SITE_VERIFICATION on the
-# host to the content="..." value of the HTML tag Search Console gives you; the
-# home page then carries that tag. Only Google's token characters are accepted.
-GOOGLE_SITE_VERIFICATION_PATTERN = re.compile(r"[A-Za-z0-9_-]{10,100}")
-
-
-def serve_home_page():
-    token = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
-    if not GOOGLE_SITE_VERIFICATION_PATTERN.fullmatch(token):
-        return serve_frontend_page("home_page.html")
-    with open(os.path.join(FRONTEND_DIR, "home_page.html"), encoding="utf-8") as page_file:
-        page = page_file.read()
-    page = page.replace(
-        '<meta charset="utf-8">',
-        f'<meta charset="utf-8">\n<meta name="google-site-verification" content="{token}">',
-        1,
-    )
-    response = app.response_class(page, mimetype="text/html")
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
-    return response
-
-
 @app.get("/")
 def index():
-    return serve_home_page()
+    return serve_frontend_page("home_page.html")
 
 
 @app.get("/home_page.html")
 def home_page():
-    return serve_home_page()
+    return serve_frontend_page("home_page.html")
 
 
 # Files for search engines and link previews (WhatsApp, LinkedIn, etc.).
