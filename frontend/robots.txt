@@ -1,0 +1,7 @@
+# Search engines may read every public page. The report and admin pages carry
+# their own "noindex" tag, so they are left crawlable here on purpose (a blocked
+# page can't show Google that tag).
+User-agent: *
+Allow: /
+
+Sitemap: https://development-of-an-ai-driven-ats-resume.onrender.com/sitemap.xml
