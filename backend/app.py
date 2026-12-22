@@ -48,7 +48,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from admin_helpers import (
     clamp_admin_score,
-    estimate_after_recommendation_score,
     isoformat_datetime,
     parse_stored_analysis_json,
 )
@@ -14024,7 +14023,136 @@ def delete_own_avatar():
     return jsonify({"message": "Profile photo removed."})
 
 
-def build_admin_dashboard_payload() -> dict[str, Any]:
+def progress_trend(score_change: float) -> str:
+    if score_change >= PROGRESS_CHANGE_THRESHOLD:
+        return "improved"
+    if score_change <= -PROGRESS_CHANGE_THRESHOLD:
+        return "declined"
+    return "unchanged"
+
+
+def build_measured_progress(entries: list[dict[str, Any]], admin_ids: set[int]) -> dict[str, Any]:
+    """Real score changes from checking the same role again, not estimates.
+
+    ``entries`` are saved analyses, newest first, each with id, user_id, user_name,
+    target_role, score, created_at and the parsed analysis. Returns the change since the
+    previous check of the same role for every analysis and, for each student (admins are
+    left out) who checked a role more than once, the first and latest check of the role
+    they checked most recently.
+    """
+    groups: dict[tuple[int, str], list[dict[str, Any]]] = {}
+    order: dict[Any, int] = {}
+    change_by_id: dict[Any, float] = {}
+    for position, entry in enumerate(reversed(entries)):
+        order[entry["id"]] = position
+        if entry.get("user_id") is None:
+            continue
+        role_key = normalize_match_text(str(entry.get("target_role") or ""))
+        if not role_key:
+            continue
+        group = groups.setdefault((int(entry["user_id"]), role_key), [])
+        if group:
+            change_by_id[entry["id"]] = round(
+                round_score_points(entry["score"]) - round_score_points(group[-1]["score"]), 1
+            )
+        group.append(entry)
+
+    rechecked_by_user: dict[int, list[dict[str, Any]]] = {}
+    for (user_id, _), group in groups.items():
+        if user_id in admin_ids or len(group) < 2:
+            continue
+        current = rechecked_by_user.get(user_id)
+        if current is None or order[group[-1]["id"]] > order[current[-1]["id"]]:
+            rechecked_by_user[user_id] = group
+
+    students: list[dict[str, Any]] = []
+    for user_id, group in rechecked_by_user.items():
+        first, latest = group[0], group[-1]
+        first_score = round_score_points(first["score"])
+        latest_score = round_score_points(latest["score"])
+        score_change = round(latest_score - first_score, 1)
+        first_issues = get_analysis_issue_titles(first.get("analysis") or {})
+        latest_issues = get_analysis_issue_titles(latest.get("analysis") or {})
+        first_shown_missing, _, _ = get_analysis_keyword_status(first.get("analysis") or {})
+        _, latest_matched, _ = get_analysis_keyword_status(latest.get("analysis") or {})
+        students.append(
+            {
+                "user_id": user_id,
+                "user_name": latest.get("user_name") or "",
+                "target_role": normalize_text(str(latest.get("target_role") or "")),
+                "checks": len(group),
+                "first_score": first_score,
+                "latest_score": latest_score,
+                "score_change": score_change,
+                "trend": progress_trend(score_change),
+                "ats_issues_fixed": sum(1 for category in first_issues if category not in latest_issues),
+                "keywords_now_matched": sum(1 for keyword in first_shown_missing if keyword in latest_matched),
+                "first_checked_at": isoformat_datetime(first.get("created_at")),
+                "latest_checked_at": isoformat_datetime(latest.get("created_at")),
+                "_order": order[latest["id"]],
+            }
+        )
+    students.sort(key=lambda student: student.pop("_order"), reverse=True)
+
+    evaluated = {
+        int(entry["user_id"])
+        for entry in entries
+        if entry.get("user_id") is not None and int(entry["user_id"]) not in admin_ids
+    }
+    changes = [student["score_change"] for student in students]
+    count = len(students)
+    return {
+        "summary": {
+            "students_evaluated": len(evaluated),
+            "students_rechecked": count,
+            "improved": sum(1 for student in students if student["trend"] == "improved"),
+            "unchanged": sum(1 for student in students if student["trend"] == "unchanged"),
+            "declined": sum(1 for student in students if student["trend"] == "declined"),
+            "average_change": round(sum(changes) / count, 1) if count else 0.0,
+            "largest_change": max(changes) if count else 0.0,
+            "average_first_score": round(sum(s["first_score"] for s in students) / count, 1) if count else 0.0,
+            "average_latest_score": round(sum(s["latest_score"] for s in students) / count, 1) if count else 0.0,
+            "fixed_ats_issue": sum(1 for student in students if student["ats_issues_fixed"] > 0),
+        },
+        "students": students,
+        "change_by_id": change_by_id,
+    }
+
+
+ADMIN_DASHBOARD_ROW_LIMIT = 250
+ADMIN_TOP_LIST_LIMIT = 8
+
+
+def parse_admin_period_bound(value: Any) -> datetime | None:
+    """A date-time from the admin period filter, as naive UTC like the stored times."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def admin_period_filter(column: str, start: datetime | None, end: datetime | None) -> tuple[str, list[Any]]:
+    conditions: list[str] = []
+    params: list[Any] = []
+    if start is not None:
+        conditions.append(f"{column} >= %s")
+        params.append(start)
+    if end is not None:
+        conditions.append(f"{column} < %s")
+        params.append(end)
+    return (" WHERE " + " AND ".join(conditions)) if conditions else "", params
+
+
+def build_admin_dashboard_payload(start: datetime | None = None, end: datetime | None = None) -> dict[str, Any]:
+    """Admin Insights data for one period. Charts count students only: admin checks are left out."""
+    analysis_where, analysis_params = admin_period_filter("ra.created_at", start, end)
+    download_where, download_params = admin_period_filter("created_at", start, end)
     connection = None
     cursor = None
     try:
@@ -14039,7 +14167,7 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
         )
         user_rows = cursor.fetchall()
         cursor.execute(
-            """
+            f"""
             SELECT
                 ra.id,
                 ra.user_id,
@@ -14051,122 +14179,122 @@ def build_admin_dashboard_payload() -> dict[str, Any]:
                 u.full_name,
                 u.email
             FROM resume_analyses ra
-            LEFT JOIN users u ON u.id = ra.user_id
+            LEFT JOIN users u ON u.id = ra.user_id{analysis_where}
             ORDER BY ra.created_at DESC
-            LIMIT 250
-            """
+            LIMIT {ADMIN_DASHBOARD_ROW_LIMIT}
+            """,
+            tuple(analysis_params),
         )
         analysis_rows = cursor.fetchall()
-        cursor.execute("SELECT COUNT(*) AS count FROM download_history")
-        download_row = cursor.fetchone() or {}
+        cursor.execute(f"SELECT user_id FROM download_history{download_where}", tuple(download_params))
+        download_rows = cursor.fetchall()
     finally:
         if cursor is not None:
             cursor.close()
         if connection is not None:
             connection.close()
 
+    admin_ids = {int(row["id"]) for row in user_rows if row.get("is_admin")}
+
+    def is_student(user_id: Any) -> bool:
+        return user_id is None or int(user_id) not in admin_ids
+
     user_stats: dict[int, dict[str, Any]] = {}
     role_counter: Counter[str] = Counter()
-    score_values: list[float] = []
-    estimated_after_values: list[float] = []
+    issue_counter: Counter[str] = Counter()
+    keyword_counter: Counter[str] = Counter()
+    student_scores: list[float] = []
+    student_ids: set[int] = set()
     recent_evaluations: list[dict[str, Any]] = []
+    progress_entries: list[dict[str, Any]] = []
 
     for row in analysis_rows:
-        before_score = clamp_admin_score(row.get("matching_percentage"))
+        score = clamp_admin_score(row.get("matching_percentage"))
         analysis = parse_stored_analysis_json(row.get("analysis_json"))
-        estimated_after = estimate_after_recommendation_score(before_score, analysis)
-        gain = round(max(0.0, estimated_after - before_score), 2)
         user_id = row.get("user_id")
         if user_id is not None:
-            safe_user_id = int(user_id)
             stats = user_stats.setdefault(
-                safe_user_id,
-                {
-                    "evaluation_count": 0,
-                    "latest_score": None,
-                    "latest_estimated_after_score": None,
-                    "last_evaluation_at": None,
-                },
+                int(user_id),
+                {"evaluation_count": 0, "latest_score": None, "last_evaluation_at": None},
             )
             stats["evaluation_count"] += 1
             if not stats["last_evaluation_at"]:
-                stats["latest_score"] = before_score
-                stats["latest_estimated_after_score"] = estimated_after
+                stats["latest_score"] = score
                 stats["last_evaluation_at"] = isoformat_datetime(row.get("created_at"))
 
         target_role = normalize_text(str(row.get("target_role") or "Unknown role"))
-        if target_role:
-            role_counter[target_role] += 1
-        score_values.append(before_score)
-        estimated_after_values.append(estimated_after)
-        # The admin page searches, filters and pages these in the browser.
+        if is_student(user_id):
+            student_scores.append(score)
+            if user_id is not None:
+                student_ids.add(int(user_id))
+            if target_role:
+                role_counter[target_role] += 1
+            issue_counter.update(set(get_analysis_issue_titles(analysis).values()))
+            shown_missing, _, _ = get_analysis_keyword_status(analysis)
+            keyword_counter.update({format_resume_keyword(keyword) for keyword in shown_missing if keyword})
+
+        progress_entries.append(
+            {
+                "id": row["id"],
+                "user_id": user_id,
+                "user_name": row.get("full_name") or "",
+                "target_role": target_role,
+                "score": score,
+                "created_at": row.get("created_at"),
+                "analysis": analysis,
+            }
+        )
+        # The admin page searches and pages these in the browser.
         recent_evaluations.append(
             {
                 "id": row["id"],
                 "user_id": user_id,
                 "user_name": row.get("full_name") or "Deleted user",
                 "user_email": row.get("email") or "",
+                "is_admin": not is_student(user_id),
                 "uploaded_resume_name": row.get("uploaded_resume_name") or "resume.pdf",
                 "target_role": target_role,
-                "before_score": before_score,
-                "estimated_after_score": estimated_after,
-                "estimated_gain": gain,
+                "before_score": score,
                 "created_at": isoformat_datetime(row.get("created_at")),
             }
         )
 
     users: list[dict[str, Any]] = []
     for row in user_rows:
-        user_id = int(row["id"])
-        stats = user_stats.get(
-            user_id,
-            {
-                "evaluation_count": 0,
-                "latest_score": None,
-                "latest_estimated_after_score": None,
-                "last_evaluation_at": None,
-            },
-        )
-        users.append(
-            {
-                **serialize_user(row),
-                "evaluation_count": stats["evaluation_count"],
-                "latest_score": stats["latest_score"],
-                "latest_estimated_after_score": stats["latest_estimated_after_score"],
-                "last_evaluation_at": stats["last_evaluation_at"],
-            }
-        )
+        stats = user_stats.get(int(row["id"]), {"evaluation_count": 0, "latest_score": None, "last_evaluation_at": None})
+        users.append({**serialize_user(row), **stats})
 
-    total_evaluations = len(score_values)
-    average_before = round(sum(score_values) / total_evaluations, 2) if total_evaluations else 0.0
-    average_after = round(sum(estimated_after_values) / total_evaluations, 2) if total_evaluations else 0.0
-    estimated_improved = sum(1 for before, after in zip(score_values, estimated_after_values) if after > before)
-    strong_scores = sum(1 for score in score_values if score >= 80)
-    fair_scores = sum(1 for score in score_values if 60 <= score < 80)
-    weak_scores = sum(1 for score in score_values if score < 60)
+    measured = build_measured_progress(progress_entries, admin_ids)
+    for item in recent_evaluations:
+        item["score_change_since_last"] = measured["change_by_id"].get(item["id"])
 
+    checks = len(student_scores)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "period": {"from": isoformat_datetime(start), "to": isoformat_datetime(end)},
         "summary": {
             "registered_users": len(users),
-            "resume_evaluations": total_evaluations,
-            "evaluating_users": len(user_stats),
-            "download_records": int(download_row.get("count") or 0),
-            "average_before_score": average_before,
-            "estimated_average_after_score": average_after,
-            "average_estimated_gain": round(max(0.0, average_after - average_before), 2),
-            "estimated_improved_evaluations": estimated_improved,
-            "estimated_improvement_rate": round((estimated_improved / total_evaluations) * 100, 2) if total_evaluations else 0.0,
+            "resume_evaluations": len(analysis_rows),
+            "student_checks": checks,
+            "students_checked": len(student_ids),
+            "average_score": round(sum(student_scores) / checks, 1) if checks else 0.0,
+            "download_records": sum(1 for row in download_rows if is_student(row.get("user_id"))),
         },
         "score_distribution": [
-            {"label": "Strong 80-100", "value": strong_scores},
-            {"label": "Fair 60-79", "value": fair_scores},
-            {"label": "Needs Work 0-59", "value": weak_scores},
+            {"key": "needs_work", "label": "Needs Work 0-59", "value": sum(1 for score in student_scores if score < 60)},
+            {"key": "fair", "label": "Fair 60-79", "value": sum(1 for score in student_scores if 60 <= score < 80)},
+            {"key": "strong", "label": "Strong 80-100", "value": sum(1 for score in student_scores if score >= 80)},
         ],
         "top_evaluated_roles": [
-            {"label": role, "value": count}
-            for role, count in role_counter.most_common(12)
+            {"label": role, "value": count} for role, count in role_counter.most_common(ADMIN_TOP_LIST_LIMIT)
         ],
+        "top_ats_issues": [
+            {"label": title, "value": count} for title, count in issue_counter.most_common(ADMIN_TOP_LIST_LIMIT)
+        ],
+        "top_missing_keywords": [
+            {"label": keyword, "value": count} for keyword, count in keyword_counter.most_common(ADMIN_TOP_LIST_LIMIT)
+        ],
+        "measured_progress": {"summary": measured["summary"], "students": measured["students"]},
         "recent_evaluations": recent_evaluations,
         "users": users,
     }
@@ -14201,7 +14329,12 @@ def get_admin_dashboard_insights():
     if admin_error:
         return admin_error
     try:
-        return jsonify(build_admin_dashboard_payload())
+        return jsonify(
+            build_admin_dashboard_payload(
+                parse_admin_period_bound(request.args.get("from")),
+                parse_admin_period_bound(request.args.get("to")),
+            )
+        )
     except DatabaseErrors:
         return jsonify({"detail": "Database error while building admin dashboard"}), 500
 
